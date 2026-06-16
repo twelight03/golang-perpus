@@ -1,0 +1,1033 @@
+{{ define "content" }}
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<style>
+    /* Table styles */
+    .trans-table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    }
+    .trans-table {
+        counter-reset: row-num;
+        border-collapse: collapse;
+        width: 100%;
+        background: white;
+    }
+    .trans-table tr.data-row {
+        counter-increment: row-num;
+        border-bottom: 1px solid #f1f5f9;
+        transition: background-color 0.2s;
+    }
+    .trans-table tr.data-row:hover {
+        background-color: #f8fafc;
+    }
+    .trans-table tr.data-row td.no-col::before {
+        content: counter(row-num);
+    }
+    .trans-table th {
+        font-weight: 600;
+        text-align: left;
+        padding: 16px 20px;
+        font-size: 14px;
+        letter-spacing: 0.05em;
+    }
+    .trans-table td {
+        padding: 16px 20px;
+        font-size: 14px;
+        color: #334155;
+    }
+
+    /* Modal Form label & inputs */
+    .modal-form-label {
+        margin-bottom: 6px; 
+        font-weight: 600; 
+        font-size: 13px; 
+        color: #475569;
+        display: block;
+    }
+    .modal-form-input {
+        width: 100%;
+        padding: 12px 15px;
+        margin-bottom: 15px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        background-color: #f8fafc;
+        font-size: 14px;
+        transition: all 0.2s;
+        color: #0f172a;
+    }
+    .modal-form-input:focus {
+        outline: none;
+        border-color: #2563eb;
+        background-color: white;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    /* Badge styles */
+    .status-badge {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-weight: bold;
+        font-size: 12px;
+        display: inline-block;
+    }
+    .status-badge.pinjam {
+        background-color: #eff6ff;
+        color: #1d4ed8;
+        border: 1px solid #bfdbfe;
+    }
+    .status-badge.kembali {
+        background-color: #f0fdf4;
+        color: #166534;
+        border: 1px solid #bbf7d0;
+    }
+    .status-badge.sebagian {
+        background-color: #fffbeb;
+        color: #d97706;
+        border: 1px solid #fde68a;
+    }
+
+    /* Book Cart styles */
+    .cart-item {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 12px;
+        border-radius: 10px;
+        border: 1px solid #cbd5e1;
+        background-color: #f8fafc;
+        margin-bottom: 10px;
+    }
+    .cart-remove-btn {
+        background: none;
+        border: none;
+        color: #ef4444;
+        cursor: pointer;
+        font-weight: bold;
+        margin-left: auto;
+    }
+</style>
+
+<div style="margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center;">
+    <div>
+        <p style="color: #64748b; font-size: 14px;">Kelola alur peminjaman, pengembalian, denda keterlambatan, dan kuota siswa</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+        <!-- Return scan button -->
+        <button onclick="openReturnScannerModal()" 
+            style="
+                padding:12px 24px;
+                background:#10b981;
+                color:white;
+                border:none;
+                border-radius:12px;
+                cursor:pointer;
+                font-weight: 600;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                box-shadow: 0 4px 10px rgba(16, 185, 129, 0.2);
+                transition: all 0.2s;
+            "
+            onmouseover="this.style.background='#059669'; this.style.transform='translateY(-1px)'"
+            onmouseout="this.style.background='#10b981'; this.style.transform='translateY(0)'"
+        >
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" 
+            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 4v6h-6"></path>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            Scan Pengembalian
+        </button>
+        <!-- Borrow button -->
+        <button onclick="openAddTransactionModal()" 
+            style="
+                padding:12px 24px;
+                background:#2563eb;
+                color:white;
+                border:none;
+                border-radius:12px;
+                cursor:pointer;
+                font-weight: 600;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                box-shadow: 0 4px 10px rgba(37, 99, 235, 0.2);
+                transition: all 0.2s;
+            "
+            onmouseover="this.style.background='#1d4ed8'; this.style.transform='translateY(-1px)'"
+            onmouseout="this.style.background='#2563eb'; this.style.transform='translateY(0)'"
+        >
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" 
+            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Peminjaman Baru
+        </button>
+    </div>
+</div>
+
+<!-- TRANSACTION FILTER BAR -->
+<div style="background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); margin-bottom: 25px; border: 1px solid #e2e8f0;">
+    <form method="GET" action="/transaksi" id="filter-form">
+        <input type="hidden" name="page" value="1">
+        
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; align-items: flex-end;">
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label style="font-size: 12px; font-weight: bold; color: #475569;">Cari Nama Siswa</label>
+                <input type="text" name="search_siswa" placeholder="Ketik nama siswa..." value="{{ .searchSiswa }}" 
+                       style="padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; background-color: 
+                       #f8fafc; color: #0f172a; height: 40px; outline: none; transition: all 0.2s;"
+                       onfocus="this.style.borderColor='#2563eb'; this.style.backgroundColor='white';"
+                       onblur="this.style.borderColor='#cbd5e1'; this.style.backgroundColor='#f8fafc';">
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label style="font-size: 12px; font-weight: bold; color: #475569;">Tanggal Mulai</label>
+                <input type="date" name="start_date" value="{{ .startDate }}" 
+                       style="padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; background-color: 
+                       #f8fafc; color: #0f172a; height: 40px; outline: none; transition: all 0.2s;"
+                       onfocus="this.style.borderColor='#2563eb'; this.style.backgroundColor='white';"
+                       onblur="this.style.borderColor='#cbd5e1'; this.style.backgroundColor='#f8fafc';">
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label style="font-size: 12px; font-weight: bold; color: #475569;">Tanggal Selesai</label>
+                <input type="date" name="end_date" value="{{ .endDate }}" 
+                       style="padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; background-color: 
+                       #f8fafc; color: #0f172a; height: 40px; outline: none; transition: all 0.2s;"
+                       onfocus="this.style.borderColor='#2563eb'; this.style.backgroundColor='white';"
+                       onblur="this.style.borderColor='#cbd5e1'; this.style.backgroundColor='#f8fafc';">
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label style="font-size: 12px; font-weight: bold; color: #475569;">Status</label>
+                <select name="status" style="padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; background-color: 
+                #f8fafc; color: #0f172a; height: 40px; outline: none; cursor: pointer;">
+                    <option value="all" {{ if eq .statusFilter "all" }}selected{{ end }}>Semua Status</option>
+                    <option value="P" {{ if eq .statusFilter "P" }}selected{{ end }}>Dipinjam (Aktif)</option>
+                    <option value="K" {{ if eq .statusFilter "K" }}selected{{ end }}>Kembali (Semua)</option>
+                    <option value="KS" {{ if eq .statusFilter "KS" }}selected{{ end }}>Kembali Sebagian</option>
+                </select>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label style="font-size: 12px; font-weight: bold; color: #475569;">Tampilkan</label>
+                <select name="limit" style="padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; background-color: 
+                #f8fafc; color: #0f172a; height: 40px; outline: none; cursor: pointer;">
+                    <option value="5" {{ if eq .limit 5 }}selected{{ end }}>5 Baris</option>
+                    <option value="10" {{ if eq .limit 10 }}selected{{ end }}>10 Baris</option>
+                    <option value="15" {{ if eq .limit 15 }}selected{{ end }}>15 Baris</option>
+                </select>
+            </div>
+
+            <div style="display: flex; gap: 8px;">
+                <button type="submit" style="flex: 1; padding: 11px; background: #2563eb; color: white; border: none; border-radius: 8px; font-size: 
+                13px; font-weight: 600; cursor: pointer; transition: all 0.2s; height: 40px;"
+                        onmouseover="this.style.background='#1d4ed8'; this.style.transform='translateY(-1px)';"
+                        onmouseout="this.style.background='#2563eb'; this.style.transform='translateY(0)';"
+                        onmousedown="this.style.transform='translateY(0)';">
+                    Filter
+                </button>
+                <a href="/transaksi" style="padding: 11px 15px; background: #64748b; color: white; border: none; border-radius: 8px; font-size: 13px; 
+            font-weight: 600; text-decoration: none; text-align: center; height: 40px; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s;"
+                   onmouseover="this.style.background='#475569'; this.style.transform='translateY(-1px)';"
+                   onmouseout="this.style.background='#64748b'; this.style.transform='translateY(0)';">
+                    Reset
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="trans-table-wrapper">
+    <table class="trans-table" style="counter-reset: row-num {{ .offset }};" cellpadding="0" cellspacing="0">
+        <thead>
+            <tr style="background:#2563eb; color:white;">
+                <th width="80" style="text-align: center;">No</th>
+                <th>Siswa / Peminjam</th>
+                <th>Tanggal Pinjam</th>
+                <th>Batas Pengembalian</th>
+                <th>Buku & Status Detail</th>
+                <th width="150" style="text-align: center;">Status Transaksi</th>
+                <th width="120" style="text-align: center;">Proses</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{ range $i, $t := .transaksi }}
+            <tr class="data-row">
+                <td class="no-col" style="font-weight: bold; color: #64748b; text-align: center;"></td>
+                <td>
+                    <div style="font-weight: bold; color: #0f172a; font-size: 15px;">{{ $t.Siswa.NamaSiswa }}</div>
+                    <div style="color: #64748b; font-size: 12px; margin-top: 3px;">NIS: {{ $t.Siswa.NIS }}</div>
+                    <div style="color: #64748b; font-size: 11px; margin-top: 3px; font-style: italic;">Diproses oleh: {{ $t.Admin.Nama }}</div>
+                </td>
+                <td style="font-weight: 500; color: #475569;">{{ $t.TanggalPinjam.Format "02 Jan 2006" }}</td>
+                <td style="font-weight: 600; color: #ef4444;">{{ $t.TglKembali.Format "02 Jan 2006" }}</td>
+                <td>
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        {{ range $d := $t.DetailTransaksi }}
+                        <div style="display: flex; align-items: center; gap: 10px; background: #f8fafc; padding: 8px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                            {{ if $d.Buku.Cover }}
+                            <img src="/static/uploads/cover/{{ $d.Buku.Cover }}" width="30" height="40" style="border-radius: 4px; object-fit: cover;">
+                            {{ else }}
+                            <div style="width: 30px; height: 40px; background: #e2e8f0; border-radius: 4px; display: flex; align-items: center; justify-content: 
+                            center; font-size: 8px; font-weight: bold;">N/A</div>
+                            {{ end }}
+                            <div>
+                                <div style="font-weight: 600; font-size: 12px; color: #0f172a;">{{ $d.Buku.Judul }}</div>
+                                <div style="font-size: 11px; margin-top: 2px;">
+                                    {{ if eq $d.StatusKembali "P" }}
+                                    <span style="color: #2563eb; font-weight: 600;">📖 Dipinjam</span>
+                                    <span class="late-denda-calc" data-due="{{ $t.TglKembali.Format "2006-01-02" }}" style="margin-left: 8px;"></span>
+                                    {{ else }}
+                                    <span style="color: #166534; font-weight: 600;">✔️ Dikembalikan</span>
+                                    {{ end }}
+                                </div>
+                            </div>
+                            
+                            {{ if eq $d.StatusKembali "P" }}
+                            <form action="/transaksi/return/{{ $d.IDDetail }}" method="POST" style="margin-left: auto;" onsubmit="return 
+                            confirm('Apakah Anda yakin ingin mengembalikan buku {{ $d.Buku.Judul }}?')">
+                                <button type="submit" style="padding: 6px 12px; background: #10b981; color: white; border: none; 
+                                border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; transition: background 0.2s;" 
+                                onmouseover="this.style.background='#059669'" onmouseout="this.style.background='#10b981'">
+                                    Kembalikan
+                                </button>
+                            </form>
+                            {{ end }}
+                        </div>
+                        {{ end }}
+                    </div>
+                </td>
+                <td style="text-align: center;">
+                    {{ if eq $t.Status "P" }}
+                    <span class="status-badge pinjam">PINJAM</span>
+                    {{ else if eq $t.Status "K" }}
+                    <span class="status-badge kembali">KEMBALI</span>
+                    {{ else }}
+                    <span class="status-badge sebagian">SEBAGIAN</span>
+                    {{ end }}
+                </td>
+                <td style="text-align: center;">
+                    {{ if eq $t.Status "P" }}
+                    <span style="font-size: 13px; color: #2563eb; font-weight: 600;">Sedang Dipinjam</span>
+                    {{ else }}
+                    <span style="font-size: 13px; color: #166534; font-weight: 600;">Selesai</span>
+                    {{ end }}
+                </td>
+            </tr>
+            {{ else }}
+            <tr>
+                <td colspan="7" style="text-align: center; padding: 40px; color: #94a3b8; font-size: 15px;">
+                    Belum ada riwayat transaksi peminjaman.
+                </td>
+            </tr>
+            {{ end }}
+        </tbody>
+    </table>
+</div>
+
+<!-- PAGINATION -->
+<div style="margin-top: 25px; display: flex; justify-content: space-between; align-items: center; background: white; padding: 15px 20px; 
+border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; font-family: 'Plus Jakarta Sans', Arial, sans-serif;">
+    <div style="color: #64748b; font-size: 14px;">
+        Menampilkan <strong>{{ len .transaksi }}</strong> dari <strong>{{ .total }}</strong> riwayat transaksi
+    </div>
+    
+    {{ if gt .totalPages 1 }}
+    <div style="display: flex; gap: 5px;">
+        <!-- PREVIOUS BUTTON -->
+        {{ if .hasPrev }}
+        <a href="/transaksi?page={{ .prevPage }}&limit={{ .limit }}&start_date={{ .startDate }}&end_date={{ .endDate }}&status={{ .statusFilter }}&search_siswa={{ .searchSiswa }}" 
+           style="
+               padding: 8px 16px;
+               background: white;
+               border: 1px solid #e2e8f0;
+               border-radius: 10px;
+               color: #475569;
+               text-decoration: none;
+               font-weight: 600;
+               font-size: 13px;
+               transition: all 0.2s;
+           "
+           onmouseover="this.style.background='#f1f5f9'"
+           onmouseout="this.style.background='white'"
+        >
+            Sebelumnya
+        </a>
+        {{ else }}
+        <span 
+           style="
+               padding: 8px 16px;
+               background: #f1f5f9;
+               border: 1px solid #e2e8f0;
+               border-radius: 10px;
+               color: #94a3b8;
+               font-weight: 600;
+               font-size: 13px;
+               cursor: not-allowed;
+           "
+        >
+            Sebelumnya
+        </span>
+        {{ end }}
+
+        <!-- PAGE NUMBERS -->
+        {{ $currentPage := .page }}
+        {{ range $p := .pages }}
+            {{ if eq $p $currentPage }}
+            <span 
+               style="
+                   padding: 8px 14px;
+                   background: #2563eb;
+                   color: white;
+                   border-radius: 10px;
+                   font-weight: 600;
+                   font-size: 13px;
+               "
+            >
+                {{ $p }}
+            </span>
+            {{ else }}
+            <a href="/transaksi?page={{ $p }}&limit={{ $.limit }}&start_date={{ $.startDate }}&end_date={{ $.endDate }}&status={{ $.statusFilter }}&search_siswa={{ $.searchSiswa }}" 
+               style="
+                   padding: 8px 14px;
+                   background: white;
+                   border: 1px solid #e2e8f0;
+                   border-radius: 10px;
+                   color: #475569;
+                   text-decoration: none;
+                   font-weight: 600;
+                   font-size: 13px;
+                   transition: all 0.2s;
+               "
+               onmouseover="this.style.background='#f1f5f9'"
+               onmouseout="this.style.background='white'"
+            >
+                {{ $p }}
+            </a>
+            {{ end }}
+        {{ end }}
+
+        <!-- NEXT BUTTON -->
+        {{ if .hasNext }}
+        <a href="/transaksi?page={{ .nextPage }}&limit={{ .limit }}&start_date={{ .startDate }}&end_date={{ .endDate }}&status={{ .statusFilter }}&search_siswa={{ .searchSiswa }}" 
+           style="
+               padding: 8px 16px;
+               background: white;
+               border: 1px solid #e2e8f0;
+               border-radius: 10px;
+               color: #475569;
+               text-decoration: none;
+               font-weight: 600;
+               font-size: 13px;
+               transition: all 0.2s;
+           "
+           onmouseover="this.style.background='#f1f5f9'"
+           onmouseout="this.style.background='white'"
+        >
+            Berikutnya
+        </a>
+        {{ else }}
+        <span 
+           style="
+               padding: 8px 16px;
+               background: #f1f5f9;
+               border: 1px solid #e2e8f0;
+               border-radius: 10px;
+               color: #94a3b8;
+               font-weight: 600;
+               font-size: 13px;
+               cursor: not-allowed;
+           "
+        >
+            Berikutnya
+        </span>
+        {{ end }}
+    </div>
+    {{ end }}
+</div>
+
+<!-- ADD MODAL -->
+<div id="addModal" 
+    style="
+        display:none;
+        position:fixed;
+        top:0;
+        left:0;
+        width:100%;
+        height:100%;
+        background:rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(4px);
+        justify-content:center;
+        align-items:center;
+        z-index: 1000;
+    ">
+
+    <div style="
+        background:white;
+        width:600px;
+        padding:30px;
+        border-radius:20px;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        max-height: 85vh;
+        overflow-y: auto;
+    ">
+
+        <h2 style="margin-bottom:20px; color: #0f172a; font-weight: bold;">
+            Peminjaman Buku Baru
+        </h2>
+
+        <form action="/transaksi/store" method="POST" id="borrow-form">
+            <input type="hidden" name="id_admin" value="{{ .adminID }}">
+
+            <!-- PILIH SISWA -->
+            <label class="modal-form-label">Siswa / Peminjam</label>
+            <select name="id_siswa" id="select-siswa" class="modal-form-input" required onchange="checkStudentQuota(this.value)">
+                <option value="">-- Pilih Siswa --</option>
+                {{ range $s := .siswaList }}
+                <option value="{{ $s.IDSiswa }}">{{ $s.NamaSiswa }} (NIS: {{ $s.NIS }})</option>
+                {{ end }}
+            </select>
+
+            <!-- SISWA QUOTA BADGE -->
+            <div id="quota-warning" style="display: none; padding: 12px; border-radius: 10px; margin-bottom: 15px; font-weight: 600; font-size: 13px;">
+                Sisa kuota peminjaman siswa: <span id="quota-count" style="font-weight: bold; font-size: 14px;">3</span> buku
+            </div>
+
+            <!-- SCAN / CARI BUKU WRAPPER -->
+            <div id="book-search-container" style="display: none; border-top: 1px dashed #cbd5e1; padding-top: 15px; margin-top: 15px;">
+                <h3 style="font-size: 14px; font-weight: bold; color: #0f172a; margin-bottom: 12px;">Input & Scan Buku</h3>
+                
+                <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                    <!-- Manual input -->
+                    <input type="text" id="manual-code" placeholder="Scan QR file / masukkan ISBN buku" class="modal-form-input" style="margin-bottom: 0; flex-grow: 1;">
+                    <button type="button" onclick="cariBukuManual()" style="padding: 0 15px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 10px; color:
+                     #334155; font-weight: bold; font-size: 13px; cursor: pointer; transition: all 0.2s;">
+                        Cari Buku
+                    </button>
+                    <!-- Camera trigger -->
+                    <button type="button" onclick="openWebcamScanner()" style="padding: 0 15px; background: #2563eb; border: none; border-radius: 10px; color: 
+                    white; font-weight: bold; font-size: 13px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 5px;">
+                        📷 Kamera
+                    </button>
+                </div>
+
+                <!-- CART BUKU -->
+                <label class="modal-form-label">Daftar Buku yang Akan Dipinjam</label>
+                <div id="cart-buku-list" style="min-height: 50px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; background-color: #f8fafc; margin-bottom: 20px;">
+                    <p id="empty-cart-msg" style="color: #94a3b8; font-size: 13px; text-align: center; margin: 15px 0;">Belum ada buku terpilih. Gunakan scan QR atau cari di atas.</p>
+                </div>
+            </div>
+
+            <!-- BUTTONS -->
+            <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #cbd5e1; padding-top: 15px;">
+                <button 
+                    type="button"
+                    onclick="closeAddTransactionModal()"
+                    style="
+                        padding:12px 20px;
+                        background:#f1f5f9;
+                        color:#475569;
+                        border:none;
+                        border-radius:10px;
+                        cursor:pointer;
+                        font-weight: 600;
+                        transition: background 0.2s;
+                    "
+                >
+                    Batal
+                </button>
+                <button 
+                    type="submit"
+                    id="submit-borrow-btn"
+                    disabled
+                    style="
+                        padding:12px 20px;
+                        background:#cbd5e1;
+                        color:#94a3b8;
+                        border:none;
+                        border-radius:10px;
+                        cursor:not-allowed;
+                        font-weight: 600;
+                        transition: background 0.2s;
+                    "
+                >
+                    Simpan Transaksi
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- WEBCAM CAMERA SCANNER MODAL -->
+<div id="scannerModal" 
+    style="
+        display:none;
+        position:fixed;
+        top:0;
+        left:0;
+        width:100%;
+        height:100%;
+        background:rgba(15, 23, 42, 0.8);
+        backdrop-filter: blur(5px);
+        justify-content:center;
+        align-items:center;
+        z-index: 2000;
+    ">
+
+    <div style="
+        background:white;
+        width:450px;
+        padding:25px;
+        border-radius:20px;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        text-align: center;
+    ">
+        <h3 style="font-size: 16px; font-weight: bold; color: #0f172a; margin-bottom: 15px;">Pindai QR-Code Buku</h3>
+        
+        <!-- Scanner video placeholder -->
+        <div id="reader" style="width: 100%; border-radius: 12px; overflow: hidden; background: #f8fafc; border: 1px solid #cbd5e1; margin-bottom: 20px;"></div>
+        
+        <button type="button" onclick="closeWebcamScanner()" style="padding: 10px 20px; background: #ef4444; color: white; 
+        border: none; border-radius: 10px; font-weight: bold; cursor: pointer; transition: background 0.2s;">
+            Tutup Kamera
+        </button>
+    </div>
+</div>
+
+<!-- RETURN CONFIRMATION MODAL -->
+<div id="returnConfirmModal" 
+    style="
+        display:none;
+        position:fixed;
+        top:0;
+        left:0;
+        width:100%;
+        height:100%;
+        background:rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(4px);
+        justify-content:center;
+        align-items:center;
+        z-index: 1500;
+    ">
+
+    <div style="
+        background:white;
+        width:500px;
+        padding:30px;
+        border-radius:20px;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    ">
+
+        <h2 style="margin-bottom:20px; color: #0f172a; font-weight: bold; text-align: center;">
+            Konfirmasi Pengembalian Buku
+        </h2>
+
+        <div style="text-align: center; margin-bottom: 20px;">
+            <img id="ret-book-cover" src="" width="80" height="110" style="border-radius: 8px; object-fit: cover; box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
+            margin-bottom: 10px; display: none; margin: 0 auto 10px auto;">
+            <div id="ret-book-nophysical" style="width: 80px; height: 110px; background: #e2e8f0; border-radius: 8px; display: flex; align-items: center; 
+            justify-content: center; font-size: 10px; font-weight: bold; color: #94a3b8; margin: 0 auto 10px auto; border: 1px dashed #cbd5e1;">N/A</div>
+            <h3 id="ret-book-title" style="font-size: 16px; font-weight: bold; color: #0f172a; margin-bottom: 5px;">Judul Buku</h3>
+            <p id="ret-book-isbn" style="color: #64748b; font-size: 13px;">ISBN: -</p>
+        </div>
+
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px; margin-bottom: 20px; font-size: 14px;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                <span style="color: #64748b; font-weight: 500;">Peminjam:</span>
+                <span id="ret-student-name" style="font-weight: bold; color: #0f172a;">Nama Siswa</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                <span style="color: #64748b; font-weight: 500;">NIS Peminjam:</span>
+                <span id="ret-student-nis" style="font-weight: 600; color: #334155;">NIS</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                <span style="color: #64748b; font-weight: 500;">Batas Kembali:</span>
+                <span id="ret-due-date" style="font-weight: 600; color: #ef4444;">Tgl</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px dashed #cbd5e1;">
+                <span style="color: #64748b; font-weight: 500;">Denda Keterlambatan:</span>
+                <span id="ret-denda" style="font-weight: bold;">Rp 0</span>
+            </div>
+        </div>
+
+        <form id="return-confirm-form" method="POST" action="">
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button 
+                    type="button"
+                    onclick="closeReturnConfirmModal()"
+                    style="
+                        padding:12px 20px;
+                        background:#f1f5f9;
+                        color:#475569;
+                        border:none;
+                        border-radius:10px;
+                        cursor:pointer;
+                        font-weight: 600;
+                        transition: background 0.2s;
+                    "
+                >
+                    Batal
+                </button>
+                <button 
+                    type="submit"
+                    style="
+                        padding:12px 20px;
+                        background:#10b981;
+                        color:white;
+                        border:none;
+                        border-radius:10px;
+                        cursor:pointer;
+                        font-weight: 600;
+                        transition: background 0.2s;
+                    "
+                    onmouseover="this.style.background='#059669'"
+                    onmouseout="this.style.background='#10b981'"
+                >
+                    Proses Pengembalian
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+let remainingQuota = 0;
+let cartBooks = [];
+let html5QrcodeScanner = null;
+let scannerMode = 'borrow'; // 'borrow' or 'return'
+
+// Client side late fee denda calculation
+document.addEventListener("DOMContentLoaded", function() {
+    document.querySelectorAll(".late-denda-calc").forEach(el => {
+        const dueDate = new Date(el.getAttribute("data-due"));
+        const now = new Date();
+        
+        // Reset hours to compare only calendar days
+        dueDate.setHours(0,0,0,0);
+        now.setHours(0,0,0,0);
+        
+        if (now > dueDate) {
+            const diffTime = Math.abs(now - dueDate);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            const denda = diffDays * 1000;
+            el.innerHTML = `<span style="background-color: #fef2f2; color: #ef4444; padding: 3px 8px; border-radius: 
+            20px; font-weight: bold; font-size: 10px; border: 1px solid #fee2e2; margin-left: 5px;">Terlambat ${diffDays} hari (Denda: Rp ${denda.toLocaleString()})</span>`;
+        } else {
+            el.innerHTML = `<span style="background-color: #f0fdf4; color: #166534; padding: 3px 8px; border-radius: 
+            20px; font-weight: bold; font-size: 10px; border: 1px solid #dcfce7; margin-left: 5px;">Aman</span>`;
+        }
+    });
+});
+
+function openAddTransactionModal() {
+    // Reset state
+    remainingQuota = 0;
+    cartBooks = [];
+    scannerMode = 'borrow';
+    document.getElementById("borrow-form").reset();
+    document.getElementById("quota-warning").style.display = "none";
+    document.getElementById("book-search-container").style.display = "none";
+    updateCartUI();
+    
+    document.getElementById("addModal").style.display = "flex";
+}
+
+function closeAddTransactionModal() {
+    document.getElementById("addModal").style.display = "none";
+}
+
+// Fetch student borrowing quota in real-time
+function checkStudentQuota(idSiswa) {
+    const quotaWarning = document.getElementById("quota-warning");
+    const searchContainer = document.getElementById("book-search-container");
+    
+    if (!idSiswa) {
+        quotaWarning.style.display = "none";
+        searchContainer.style.display = "none";
+        return;
+    }
+    
+    fetch('/transaksi/check-quota/' + idSiswa)
+        .then(res => res.json())
+        .then(data => {
+            remainingQuota = data.remaining_quota;
+            
+            // Render warning styling based on quota
+            document.getElementById("quota-count").innerText = remainingQuota;
+            quotaWarning.style.display = "block";
+            
+            if (remainingQuota <= 0) {
+                quotaWarning.style.backgroundColor = "#fef2f2";
+                quotaWarning.style.color = "#ef4444";
+                quotaWarning.style.border = "1px solid #fee2e2";
+                quotaWarning.innerHTML = `⚠️ <strong>Siswa telah meminjam 3 buku!</strong> Harap kembalikan buku terlebih dahulu sebelum meminjam baru.`;
+                searchContainer.style.display = "none";
+            } else {
+                quotaWarning.style.backgroundColor = "#eff6ff";
+                quotaWarning.style.color = "#1d4ed8";
+                quotaWarning.style.border = "1px solid #bfdbfe";
+                quotaWarning.innerHTML = `📘 Sisa kuota peminjaman siswa: <strong><span id="quota-count">${remainingQuota}</span></strong> buku.`;
+                searchContainer.style.display = "block";
+            }
+            
+            // Clean cart if quota changes
+            cartBooks = [];
+            updateCartUI();
+        })
+        .catch(err => {
+            alert("Gagal memuat kuota siswa");
+        });
+}
+
+// Search for book manually by entering ISBN/QR
+function cariBukuManual() {
+    const input = document.getElementById("manual-code");
+    const code = input.value.trim();
+    if (!code) {
+        alert("Harap masukkan nomor ISBN atau Nama file QR Code!");
+        return;
+    }
+    
+    fetchBookDetails(code);
+    input.value = "";
+}
+
+// REST call to fetch book details
+function fetchBookDetails(code) {
+    fetch('/transaksi/scan-qr?code=' + encodeURIComponent(code))
+        .then(res => {
+            if (!res.ok) {
+                throw new Error("Buku tidak ditemukan di katalog");
+            }
+            return res.json();
+        })
+        .then(book => {
+            addBookToCart(book);
+        })
+        .catch(err => {
+            alert(err.message);
+        });
+}
+
+// Add a scanned book to our borrowing cart
+function addBookToCart(book) {
+    // Check if quota allows adding more books
+    if (cartBooks.length >= remainingQuota) {
+        alert(`Batas peminjaman baru telah tercapai (Batas sisa kuota: ${remainingQuota} buku)!`);
+        return;
+    }
+    
+    // Check for duplicates in cart
+    if (cartBooks.some(b => b.IDBuku === book.IDBuku)) {
+        alert("Buku ini sudah berada di keranjang peminjaman!");
+        return;
+    }
+    
+    // Check if book has inventory
+    if (book.JumlahBukuTersedia <= 0) {
+        alert(`Buku "${book.Judul}" sedang kosong atau tidak tersedia!`);
+        return;
+    }
+    
+    cartBooks.push(book);
+    updateCartUI();
+}
+
+// Remove book from borrowing cart
+function removeBookFromCart(idBuku) {
+    cartBooks = cartBooks.filter(b => b.IDBuku !== idBuku);
+    updateCartUI();
+}
+
+// Refresh Cart Display & Form fields
+function updateCartUI() {
+    const list = document.getElementById("cart-buku-list");
+    const emptyMsg = document.getElementById("empty-cart-msg");
+    const submitBtn = document.getElementById("submit-borrow-btn");
+    
+    // Remove old items
+    const existingItems = list.querySelectorAll(".cart-item");
+    existingItems.forEach(el => el.remove());
+    
+    if (cartBooks.length === 0) {
+        emptyMsg.style.display = "block";
+        submitBtn.disabled = true;
+        submitBtn.style.backgroundColor = "#cbd5e1";
+        submitBtn.style.color = "#94a3b8";
+        submitBtn.style.cursor = "not-allowed";
+    } else {
+        emptyMsg.style.display = "none";
+        submitBtn.disabled = false;
+        submitBtn.style.backgroundColor = "#2563eb";
+        submitBtn.style.color = "white";
+        submitBtn.style.cursor = "pointer";
+        
+        cartBooks.forEach(b => {
+            const item = document.createElement("div");
+            item.className = "cart-item";
+            
+            let coverImg = `<div style="width: 40px; height: 50px; background: #e2e8f0; border-radius: 4px; display: flex; align-items:
+             center; justify-content: center; font-size: 9px; font-weight: bold;">N/A</div>`;
+            if (b.Cover) {
+                coverImg = `<img src="/static/uploads/cover/${b.Cover}" width="40" height="50" style="border-radius: 4px; object-fit: cover;">`;
+            }
+            
+            item.innerHTML = `
+                ${coverImg}
+                <div>
+                    <div style="font-weight: bold; font-size: 13px; color: #0f172a;">${b.Judul}</div>
+                    <div style="font-size: 11px; color: #64748b; margin-top: 2px;">ISBN: ${b.ISBN} | Stok: ${b.JumlahBukuTersedia}</div>
+                </div>
+                <!-- Hidden inputs for GIN form post -->
+                <input type="hidden" name="id_buku[]" value="${b.IDBuku}">
+                
+                <button type="button" class="cart-remove-btn" onclick="removeBookFromCart('${b.IDBuku}')">❌</button>
+            `;
+            
+            list.appendChild(item);
+        });
+    }
+}
+
+// WEBCAM SCANNER CONTROLLER
+function openWebcamScanner() {
+    document.getElementById("scannerModal").style.display = "flex";
+    
+    // Initialize html5-qrcode
+    html5QrcodeScanner = new Html5QrcodeScanner("reader", { 
+        fps: 10, 
+        qrbox: 250,
+        rememberLastUsedCamera: true
+    });
+    
+    html5QrcodeScanner.render(onScanSuccess, onScanError);
+}
+
+function openReturnScannerModal() {
+    scannerMode = 'return';
+    openWebcamScanner();
+}
+
+// REST call to query active borrow detail by scanned code
+function fetchActiveBorrowDetails(code) {
+    fetch('/transaksi/find-active-borrow?code=' + encodeURIComponent(code))
+        .then(res => {
+            if (!res.ok) {
+                throw new Error("Buku ini tidak terdeteksi sedang dipinjam aktif oleh siswa mana pun.");
+            }
+            return res.json();
+        })
+        .then(data => {
+            // Populate Return Confirmation Modal
+            const cover = document.getElementById("ret-book-cover");
+            const noPhysical = document.getElementById("ret-book-nophysical");
+            if (data.detail.Buku.Cover) {
+                cover.src = "/static/uploads/cover/" + data.detail.Buku.Cover;
+                cover.style.display = "block";
+                noPhysical.style.display = "none";
+            } else {
+                cover.style.display = "none";
+                noPhysical.style.display = "flex";
+            }
+            
+            document.getElementById("ret-book-title").innerText = data.detail.Buku.Judul;
+            document.getElementById("ret-book-isbn").innerText = "ISBN: " + data.detail.Buku.ISBN;
+            document.getElementById("ret-student-name").innerText = data.transaksi.Siswa.NamaSiswa;
+            document.getElementById("ret-student-nis").innerText = data.transaksi.Siswa.NIS;
+            
+            const dueDate = new Date(data.transaksi.TglKembali);
+            const borrowDate = new Date(data.transaksi.TanggalPinjam);
+            
+            // Format dates
+            const options = { day: 'numeric', month: 'short', year: 'numeric' };
+            document.getElementById("ret-due-date").innerText = dueDate.toLocaleDateString('id-ID', options);
+            
+            // Denda math
+            const now = new Date();
+            dueDate.setHours(0,0,0,0);
+            now.setHours(0,0,0,0);
+            
+            let dendaText = "Rp 0 (Tepat Waktu)";
+            let dendaColor = "#166534";
+            
+            if (now > dueDate) {
+                const diffTime = Math.abs(now - dueDate);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                const denda = diffDays * 1000;
+                dendaText = `Rp ${denda.toLocaleString()} (Terlambat ${diffDays} hari)`;
+                dendaColor = "#ef4444";
+            }
+            
+            const dendaEl = document.getElementById("ret-denda");
+            dendaEl.innerText = dendaText;
+            dendaEl.style.color = dendaColor;
+            
+            // Setup form post URL dynamically
+            document.getElementById("return-confirm-form").action = "/transaksi/return/" + data.detail.IDDetail;
+            
+            // Show return confirmation modal
+            document.getElementById("returnConfirmModal").style.display = "flex";
+        })
+        .catch(err => {
+            alert(err.message);
+        });
+}
+
+function closeReturnConfirmModal() {
+    document.getElementById("returnConfirmModal").style.display = "none";
+}
+
+function onScanSuccess(decodedText, decodedResult) {
+    console.log("QR Code Scanned successfully:", decodedText);
+    
+    // Stop scanning
+    if (html5QrcodeScanner) {
+        html5QrcodeScanner.clear().then(() => {
+            closeWebcamScanner();
+            if (scannerMode === 'borrow') {
+                fetchBookDetails(decodedText);
+            } else {
+                fetchActiveBorrowDetails(decodedText);
+            }
+        }).catch(err => {
+            console.error("Failed to stop camera:", err);
+            closeWebcamScanner();
+            if (scannerMode === 'borrow') {
+                fetchBookDetails(decodedText);
+            } else {
+                fetchActiveBorrowDetails(decodedText);
+            }
+        });
+    } else {
+        closeWebcamScanner();
+        if (scannerMode === 'borrow') {
+            fetchBookDetails(decodedText);
+        } else {
+            fetchActiveBorrowDetails(decodedText);
+        }
+    }
+}
+
+function onScanError(err) {
+    // Silently log errors
+    console.warn("QR code scanning error:", err);
+}
+
+function closeWebcamScanner() {
+    if (html5QrcodeScanner) {
+        html5QrcodeScanner.clear().catch(e => console.warn(e));
+        html5QrcodeScanner = null;
+    }
+    document.getElementById("scannerModal").style.display = "none";
+}
+</script>
+
+{{ end }}

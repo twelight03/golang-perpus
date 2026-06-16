@@ -1,0 +1,619 @@
+{{ define "content" }}
+
+<style>
+    /* Table row numbering using CSS counter */
+    .tamu-table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        margin-top: 15px;
+    }
+    .tamu-table {
+        counter-reset: row-num;
+        border-collapse: collapse;
+        width: 100%;
+        background: white;
+    }
+    .tamu-table tr.data-row {
+        counter-increment: row-num;
+        border-bottom: 1px solid #f1f5f9;
+        transition: background-color 0.2s;
+    }
+    .tamu-table tr.data-row:hover {
+        background-color: #f8fafc;
+    }
+    .tamu-table tr.data-row td.no-col::before {
+        content: counter(row-num);
+    }
+
+    /* Column Styles */
+    .tamu-table th {
+        font-weight: 600;
+        text-align: left;
+        padding: 16px 20px;
+        font-size: 14px;
+        letter-spacing: 0.05em;
+    }
+    .tamu-table td {
+        padding: 14px 20px;
+        font-size: 14px;
+        color: #334155;
+    }
+
+    /* Action Buttons styling */
+    .action-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        margin-right: 5px;
+    }
+    .edit-btn {
+        background-color: #eff6ff;
+        color: #2563eb;
+    }
+    .edit-btn:hover {
+        background-color: #2563eb;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+    }
+    .delete-btn {
+        background-color: #fef2f2;
+        color: #ef4444;
+    }
+    .delete-btn:hover {
+        background-color: #ef4444;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+    }
+
+    /* Search Bar and Filters */
+    .filter-section {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+    .search-box {
+        display: flex;
+        align-items: center;
+        background: white;
+        border: 1px solid #cbd5e1;
+        border-radius: 12px;
+        padding: 8px 15px;
+        width: 300px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        transition: all 0.2s;
+    }
+    .search-box:focus-within {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+    .search-input {
+        border: none;
+        outline: none;
+        background: transparent;
+        margin-left: 10px;
+        font-size: 14px;
+        color: #0f172a;
+        width: 100%;
+    }
+    
+    /* Input design system for forms inside modals */
+    .modal-form-label {
+        margin-bottom: 6px; 
+        font-weight: 600; 
+        font-size: 13px; 
+        color: #475569;
+        display: block;
+    }
+    .modal-form-input {
+        width: 100%;
+        padding: 12px 15px;
+        margin-bottom: 15px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        background-color: #f8fafc;
+        font-size: 14px;
+        transition: all 0.2s;
+        color: #0f172a;
+    }
+    .modal-form-input:focus {
+        outline: none;
+        border-color: #2563eb;
+        background-color: white;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    /* Elegant Keperluan Badges */
+    .badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        text-align: center;
+        border: 1px solid transparent;
+    }
+    .badge-membaca {
+        background-color: #eff6ff;
+        color: #1e40af;
+        border-color: #dbeafe;
+    }
+    .badge-meminjam {
+        background-color: #f0fdf4;
+        color: #166534;
+        border-color: #dcfce7;
+    }
+    .badge-mengembalikan {
+        background-color: #fffbeb;
+        color: #854d0e;
+        border-color: #fef3c7;
+    }
+    .badge-kartu {
+        background-color: #faf5ff;
+        color: #6b21a8;
+        border-color: #f3e8ff;
+    }
+    .badge-lainnya {
+        background-color: #f8fafc;
+        color: #475569;
+        border-color: #e2e8f0;
+    }
+
+    /* Alerts */
+    .alert {
+        padding: 14px 20px;
+        border-radius: 12px;
+        margin-bottom: 20px;
+        font-size: 14px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+    .alert-success {
+        background-color: #f0fdf4;
+        color: #166534;
+        border: 1px solid #bbf7d0;
+    }
+    .alert-error {
+        background-color: #fef2f2;
+        color: #991b1b;
+        border: 1px solid #fecaca;
+    }
+</style>
+
+<!-- HEADER SECTION -->
+<div style="margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+    <div>
+        <p style="color: #64748b; font-size: 14px;">Kelola dan pantau catatan kunjungan perpustakaan oleh pengunjung umum</p>
+    </div>
+    
+    <div style="display: flex; gap: 10px;">
+        <!-- Public view shortcut -->
+        <a href="/buku-tamu" target="_blank"
+            style="
+                padding:12px 20px;
+                background:#f1f5f9;
+                color:#475569;
+                border:1px solid #e2e8f0;
+                border-radius:12px;
+                cursor:pointer;
+                font-weight: 600;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                text-decoration: none;
+                transition: all 0.2s;
+            "
+            onmouseover="this.style.background='#e2e8f0'"
+            onmouseout="this.style.background='#f1f5f9'"
+        >
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+            Buka Kios Kunjungan
+        </a>
+
+        <!-- Tambah Tamu Button -->
+        <button onclick="openModal()" 
+            style="
+                padding:12px 24px;
+                background:#2563eb;
+                color:white;
+                border:none;
+                border-radius:12px;
+                cursor:pointer;
+                font-weight: 600;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                box-shadow: 0 4px 10px rgba(37, 99, 235, 0.2);
+                transition: all 0.2s;
+            "
+            onmouseover="this.style.background='#1d4ed8'; this.style.transform='translateY(-1px)'"
+            onmouseout="this.style.background='#2563eb'; this.style.transform='translateY(0)'"
+        >
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Catat Tamu Manual
+        </button>
+    </div>
+</div>
+
+<!-- Dynamic Notifications Area -->
+<div id="alert-container"></div>
+
+<!-- FILTER & SEARCH SECTION -->
+<div class="filter-section">
+    <!-- Search Form -->
+    <form action="/admin/buku-tamu" method="GET" style="margin: 0;">
+        <div class="search-box">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" name="search" placeholder="Cari nama, instansi, keperluan..." value="{{ .search }}" class="search-input">
+            {{ if .search }}
+            <button type="button" onclick="window.location='/admin/buku-tamu'" style="border: none; background: transparent; cursor: pointer; color: #94a3b8; font-weight: bold; padding: 0 5px;">✕</button>
+            {{ end }}
+        </div>
+    </form>
+
+    <div style="color: #64748b; font-size: 14px;">
+        Total Data: <strong>{{ .total }}</strong> Kunjungan
+    </div>
+</div>
+
+<!-- GUEST TABLE WRAPPER -->
+<div class="tamu-table-wrapper">
+    <table class="tamu-table" style="counter-reset: row-num {{ .offset }};" cellpadding="0" cellspacing="0">
+        <thead>
+            <tr style="background:#2563eb; color:white;">
+                <th width="80" style="text-align: center;">No</th>
+                <th width="200">Waktu Kunjungan</th>
+                <th>Nama Pengunjung</th>
+                <th>Instansi / Kelas</th>
+                <th width="220">Keperluan</th>
+                <th width="120" style="text-align: center;">Aksi</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{ range $i, $g := .guests }}
+            <tr class="data-row">
+                <td class="no-col" style="font-weight: bold; color: #64748b; text-align: center;"></td>
+                <td style="font-weight: 500; color: #0f172a;">
+                    {{ .Tanggal.Format "02 Jan 2006, 15:04" }} WIB
+                </td>
+                <td style="font-weight: 600; color: #0f172a;">{{ .Nama }}</td>
+                <td>{{ .Instansi }}</td>
+                <td>
+                    {{ if eq .Keperluan "Membaca Buku" }}
+                        <span class="badge badge-membaca">Membaca Buku</span>
+                    {{ else if eq .Keperluan "Meminjam Buku" }}
+                        <span class="badge badge-meminjam">Meminjam Buku</span>
+                    {{ else if eq .Keperluan "Mengembalikan Buku" }}
+                        <span class="badge badge-mengembalikan">Mengembalikan Buku</span>
+                    {{ else if eq .Keperluan "Membuat Kartu Anggota" }}
+                        <span class="badge badge-kartu">Buat Anggota</span>
+                    {{ else }}
+                        <span class="badge badge-lainnya">{{ .Keperluan }}</span>
+                    {{ end }}
+                </td>
+                <td style="text-align: center; white-space: nowrap;">
+                    <!-- EDIT BUTTON -->
+                    <a href="/admin/buku-tamu/edit/{{ .IDTamu }}" class="action-btn edit-btn" title="Edit Kunjungan">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                            <path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                        </svg>
+                    </a>
+                    <a href="/admin/buku-tamu/delete/{{ .IDTamu }}" class="action-btn delete-btn" 
+                       onclick="return confirm('Apakah Anda yakin ingin menghapus data kunjungan {{ .Nama }}?')" title="Hapus Kunjungan">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            <line x1="10" y1="11" x2="10" y2="17"></line>
+                            <line x1="14" y1="11" x2="14" y2="17"></line>
+                        </svg>
+                    </a>
+                </td>
+            </tr>
+            {{ else }}
+            <tr>
+                <td colspan="6" style="text-align: center; padding: 40px; color: #94a3b8; font-size: 15px;">
+                    Belum ada data kunjungan tamu.
+                </td>
+            </tr>
+            {{ end }}
+        </tbody>
+    </table>
+</div>
+
+<!-- PAGINATION -->
+<div style="margin-top: 25px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+    <div style="color: #64748b; font-size: 14px;">
+        Menampilkan <strong>{{ len .guests }}</strong> dari <strong>{{ .total }}</strong> data kunjungan
+    </div>
+    
+    {{ if gt .totalPages 1 }}
+    <div style="display: flex; gap: 5px;">
+        <!-- PREVIOUS BUTTON -->
+        {{ if .hasPrev }}
+        <a href="/admin/buku-tamu?page={{ .prevPage }}&search={{ .search }}" 
+           style="
+               padding: 8px 16px;
+               background: white;
+               border: 1px solid #e2e8f0;
+               border-radius: 10px;
+               color: #475569;
+               text-decoration: none;
+               font-weight: 600;
+               font-size: 13px;
+               transition: all 0.2s;
+           "
+           onmouseover="this.style.background='#f1f5f9'"
+           onmouseout="this.style.background='white'"
+        >
+            Sebelumnya
+        </a>
+        {{ else }}
+        <span 
+           style="
+               padding: 8px 16px;
+               background: #f1f5f9;
+               border: 1px solid #e2e8f0;
+               border-radius: 10px;
+               color: #94a3b8;
+               font-weight: 600;
+               font-size: 13px;
+               cursor: not-allowed;
+           "
+        >
+            Sebelumnya
+        </span>
+        {{ end }}
+
+        <!-- PAGE NUMBERS -->
+        {{ $currentPage := .page }}
+        {{ $searchQ := .search }}
+        {{ range $p := .pages }}
+            {{ if eq $p $currentPage }}
+            <span 
+               style="
+                   padding: 8px 14px;
+                   background: #2563eb;
+                   color: white;
+                   border-radius: 10px;
+                   font-weight: 600;
+                   font-size: 13px;
+               "
+            >
+                {{ $p }}
+            </span>
+            {{ else }}
+            <a href="/admin/buku-tamu?page={{ $p }}&search={{ $searchQ }}" 
+               style="
+                   padding: 8px 14px;
+                   background: white;
+                   border: 1px solid #e2e8f0;
+                   border-radius: 10px;
+                   color: #475569;
+                   text-decoration: none;
+                   font-weight: 600;
+                   font-size: 13px;
+                   transition: all 0.2s;
+               "
+               onmouseover="this.style.background='#f1f5f9'"
+               onmouseout="this.style.background='white'"
+            >
+                {{ $p }}
+            </a>
+            {{ end }}
+        {{ end }}
+
+        <!-- NEXT BUTTON -->
+        {{ if .hasNext }}
+        <a href="/admin/buku-tamu?page={{ .nextPage }}&search={{ .search }}" 
+           style="
+               padding: 8px 16px;
+               background: white;
+               border: 1px solid #e2e8f0;
+               border-radius: 10px;
+               color: #475569;
+               text-decoration: none;
+               font-weight: 600;
+               font-size: 13px;
+               transition: all 0.2s;
+           "
+           onmouseover="this.style.background='#f1f5f9'"
+           onmouseout="this.style.background='white'"
+        >
+            Berikutnya
+        </a>
+        {{ else }}
+        <span 
+           style="
+               padding: 8px 16px;
+               background: #f1f5f9;
+               border: 1px solid #e2e8f0;
+               border-radius: 10px;
+               color: #94a3b8;
+               font-weight: 600;
+               font-size: 13px;
+               cursor: not-allowed;
+           "
+        >
+            Berikutnya
+        </span>
+        {{ end }}
+    </div>
+    {{ end }}
+</div>
+
+<!-- MANUAL ADD MODAL -->
+<div id="modal" 
+    style="
+        display:none;
+        position:fixed;
+        top:0;
+        left:0;
+        width:100%;
+        height:100%;
+        background:rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(4px);
+        justify-content:center;
+        align-items:center;
+        z-index: 1000;
+    ">
+
+    <div style="
+        background:white;
+        width:500px;
+        padding:30px;
+        border-radius:20px;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        max-height: 90vh;
+        overflow-y: auto;
+    ">
+
+        <h2 style="margin-bottom:20px; color: #0f172a; font-weight: bold;">
+            Catat Kunjungan Manual
+        </h2>
+
+        <form action="/admin/buku-tamu/store" method="POST">
+            <label class="modal-form-label">Nama Lengkap</label>
+            <input 
+                type="text"
+                name="nama"
+                placeholder="Masukkan Nama Lengkap Tamu"
+                required
+                class="modal-form-input"
+            >
+
+            <label class="modal-form-label">Instansi / Kelas</label>
+            <input 
+                type="text"
+                name="instansi"
+                placeholder="Contoh: Kelas X-B, Umum, Universitas X"
+                required
+                class="modal-form-input"
+            >
+
+            <label class="modal-form-label">Keperluan Kunjungan</label>
+            <select name="keperluan" class="modal-form-input" required>
+                <option value="">-- Pilih Keperluan --</option>
+                <option value="Membaca Buku">Membaca Buku / Studi Mandiri</option>
+                <option value="Meminjam Buku">Meminjam Buku</option>
+                <option value="Mengembalikan Buku">Mengembalikan Buku</option>
+                <option value="Membuat Kartu Anggota">Membuat Kartu Anggota</option>
+                <option value="Lainnya">Keperluan Lainnya</option>
+            </select>
+
+            <label class="modal-form-label">Waktu Kunjungan (Opsional - Kosongkan untuk waktu sekarang)</label>
+            <input 
+                type="datetime-local"
+                name="tanggal"
+                class="modal-form-input"
+            >
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px;">
+                <button 
+                    type="button"
+                    onclick="closeModal()"
+                    style="
+                        padding:12px 20px;
+                        background:#f1f5f9;
+                        color:#475569;
+                        border:none;
+                        border-radius:10px;
+                        cursor:pointer;
+                        font-weight: 600;
+                        transition: background 0.2s;
+                    "
+                    onmouseover="this.style.background='#e2e8f0'"
+                    onmouseout="this.style.background='#f1f5f9'"
+                >
+                    Batal
+                </button>
+                <button 
+                    type="submit"
+                    style="
+                        padding:12px 20px;
+                        background:#2563eb;
+                        color:white;
+                        border:none;
+                        border-radius:10px;
+                        cursor:pointer;
+                        font-weight: 600;
+                        transition: background 0.2s;
+                    "
+                    onmouseover="this.style.background='#1d4ed8'"
+                    onmouseout="this.style.background='#2563eb'"
+                >
+                    Simpan Kunjungan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openModal() {
+        document.getElementById('modal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('modal').style.display = 'none';
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const alertContainer = document.getElementById("alert-container");
+
+        if (urlParams.has("error")) {
+            alertContainer.innerHTML = `
+                <div class="alert alert-error">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                    <span>${urlParams.get("error")}</span>
+                </div>
+            `;
+        } else if (urlParams.has("success")) {
+            alertContainer.innerHTML = `
+                <div class="alert alert-success">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span>${urlParams.get("success")}</span>
+                </div>
+            `;
+            setTimeout(() => {
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }, 3000);
+        }
+    });
+</script>
+
+{{ end }}

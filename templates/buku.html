@@ -1,0 +1,858 @@
+{{ define "content" }}
+
+<style>
+    /* Table row numbering using CSS counter */
+    .buku-table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    }
+    .buku-table {
+        counter-reset: row-num;
+        border-collapse: collapse;
+        width: 100%;
+        background: white;
+    }
+    .buku-table tr.data-row {
+        counter-increment: row-num;
+        border-bottom: 1px solid #f1f5f9;
+        transition: background-color 0.2s;
+    }
+    .buku-table tr.data-row:hover {
+        background-color: #f8fafc;
+    }
+    .buku-table tr.data-row td.no-col::before {
+        content: counter(row-num);
+    }
+
+    /* Column Styles */
+    .buku-table th {
+        font-weight: 600;
+        text-align: left;
+        padding: 16px 20px;
+        font-size: 14px;
+        letter-spacing: 0.05em;
+    }
+    .buku-table td {
+        padding: 14px 20px;
+        font-size: 14px;
+        color: #334155;
+    }
+
+    /* Action Buttons styling */
+    .action-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        margin-right: 5px;
+    }
+    .edit-btn {
+        background-color: #eff6ff;
+        color: #2563eb;
+    }
+    .edit-btn:hover {
+        background-color: #2563eb;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+    }
+    .delete-btn {
+        background-color: #fef2f2;
+        color: #ef4444;
+    }
+    .delete-btn:hover {
+        background-color: #ef4444;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+    }
+    
+    /* Input design system for forms inside modals */
+    .modal-form-label {
+        margin-bottom: 6px; 
+        font-weight: 600; 
+        font-size: 13px; 
+        color: #475569;
+        display: block;
+    }
+    .modal-form-input {
+        width: 100%;
+        padding: 12px 15px;
+        margin-bottom: 15px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        background-color: #f8fafc;
+        font-size: 14px;
+        transition: all 0.2s;
+        color: #0f172a;
+    }
+    .modal-form-input:focus {
+        outline: none;
+        border-color: #2563eb;
+        background-color: white;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+</style>
+
+<div style="margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center;">
+    <div style="display: flex; align-items: center; gap: 20px;">
+        <div>
+            <p style="color: #64748b; font-size: 14px;">Kelola katalog buku perpustakaan dengan mudah</p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; background: white; padding: 4px 12px; border-radius: 10px;
+        border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+            <span style="font-size: 13px; color: #475569; font-weight: 500;">Tampilkan:</span>
+            <select onchange="window.location = '/buku?page=1&limit=' + this.value" 
+                    style="
+                        border: none;
+                        background: none;
+                        font-size: 13px;
+                        color: #1e293b;
+                        font-weight: 600;
+                        cursor: pointer;
+                        outline: none;
+                        padding-right: 4px;
+                    ">
+                <option value="5" {{ if eq .limit 5 }}selected{{ end }}>5</option>
+                <option value="10" {{ if eq .limit 10 }}selected{{ end }}>10</option>
+                <option value="15" {{ if eq .limit 15 }}selected{{ end }}>15</option>
+            </select>
+            <span style="font-size: 13px; color: #64748b;">baris</span>
+        </div>
+    </div>
+    <button onclick="openModal()" 
+        style="
+            padding:12px 24px;
+            background:#2563eb;
+            color:white;
+            border:none;
+            border-radius:12px;
+            cursor:pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.2);
+            transition: all 0.2s;
+        "
+        onmouseover="this.style.background='#1d4ed8'; this.style.transform='translateY(-1px)'"
+        onmouseout="this.style.background='#2563eb'; this.style.transform='translateY(0)'"
+    >
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" 
+    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        Tambah Buku
+    </button>
+</div>
+
+<div class="buku-table-wrapper">
+    <table class="buku-table" style="counter-reset: row-num {{ .offset }};" cellpadding="0" cellspacing="0">
+        <thead>
+            <tr style="background:#2563eb; color:white;">
+                <th width="80" style="text-align: center;">No</th>
+                <th width="100">Cover</th>
+                <th width="120" style="text-align: center;">QR Code</th>
+                <th>Judul Buku</th>
+                <th>Pengarang / Penerbit</th>
+                <th width="80">Stok</th>
+                <th width="100">Tersedia</th>
+                <th>Kategori / Rak</th>
+                <th width="120" style="text-align: center;">Aksi</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{ range $i, $b := .buku }}
+            <tr class="data-row">
+                <td class="no-col" style="font-weight: bold; color: #64748b; text-align: center;"></td>
+                <td>
+                    {{ if $b.Cover }}
+                    <img 
+                        src="/static/uploads/cover/{{ $b.Cover }}" 
+                        width="55"
+                        height="70"
+                        style="border-radius:6px; object-fit: cover; border: 1px solid #e2e8f0; box-shadow: 0 2px 4px rgba(0,0,0,0.05);"
+                    >
+                    {{ else }}
+                    <div style="width: 55px; height: 70px; border-radius: 6px; background-color: #f1f5f9; display: 
+                    flex; align-items: center; justify-content: center; color: #94a3b8; font-weight: bold; font-size: 
+                    11px; border: 1px solid #e2e8f0; text-align: center; padding: 2px;">
+                        No Cover
+                    </div>
+                    {{ end }}
+                </td>
+                <td style="text-align: center;">
+                    {{ if $b.QR }}
+                    <img 
+                        src="/static/uploads/qr/{{ $b.QR }}" 
+                        width="65"
+                        height="65"
+                        style="border-radius:6px; object-fit: contain; border: 1px solid #e2e8f0; background: 
+                        white; padding: 2px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);"
+                    >
+                    {{ else }}
+                    <div style="width: 65px; height: 65px; border-radius: 6px; background-color: #f1f5f9; display: 
+                    flex; align-items: center; justify-content: center; color: #94a3b8; font-weight: bold; font-size: 10px; 
+                    border: 1px solid #e2e8f0; text-align: center; padding: 2px;">
+                        No QR
+                    </div>
+                    {{ end }}
+                </td>
+                <td>
+                    <div style="font-weight: bold; color: #0f172a; font-size: 15px;">{{ $b.Judul }}</div>
+                    <div style="color: #64748b; font-size: 12px; margin-top: 3px;">ISBN: {{ $b.ISBN }}</div>
+                </td>
+                <td>
+                    <div style="font-weight: 500; color: #334155;">{{ $b.Pengarang }}</div>
+                    <div style="color: #64748b; font-size: 12px; margin-top: 3px;">{{ $b.Penerbit }} ({{ $b.TahunTerbit }})</div>
+                </td>
+                <td style="font-weight: bold; color: #0f172a;">{{ $b.Stok }}</td>
+                <td>
+                    <span style="background-color: #f0fdf4; color: #166534; padding: 4px 10px; border-radius: 20px; font-weight: 
+                    600; font-size: 12px; display: inline-block; border: 1px solid #dcfce7;">
+                        {{ $b.JumlahBukuTersedia }} buku
+                    </span>
+                    {{ if gt $b.JumlahBukuDipinjam 0 }}
+                    <div style="color: #ef4444; font-size: 11px; margin-top: 4px; font-weight: 500;">
+                        Dipinjam: {{ $b.JumlahBukuDipinjam }}</div>
+                    {{ end }}
+                </td>
+                <td>
+                    <div style="font-weight: 600; color: #2563eb; font-size: 13px;">🏷️ {{ $b.Kategori.NamaKategori }}</div>
+                    <div style="color: #475569; font-size: 12px; margin-top: 3px;">📍 {{ $b.Rak.NamaRak }} ({{ $b.Rak.Lokasi }})</div>
+                </td>
+                <td style="text-align: center; white-space: nowrap;">
+                    <!-- EDIT BUTTON -->
+                    <button type="button" class="action-btn edit-btn" onclick="openEditModal('{{ $b.IDBuku }}')" title="Edit Buku">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" 
+                        stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                            <path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                        </svg>
+                    </button>
+                    <!-- DELETE BUTTON -->
+                    <a href="/buku/delete/{{ $b.IDBuku }}" class="action-btn delete-btn" onclick="return 
+                    confirm('Yakin ingin menghapus data buku {{ $b.Judul }}?')" title="Hapus Buku">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" 
+                        stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            <line x1="10" y1="11" x2="10" y2="17"></line>
+                            <line x1="14" y1="11" x2="14" y2="17"></line>
+                        </svg>
+                    </a>
+                </td>
+            </tr>
+            {{ else }}
+            <tr>
+                <td colspan="9" style="text-align: center; padding: 40px; color: #94a3b8; font-size: 15px;">
+                    Belum ada data buku dalam katalog.
+                </td>
+            </tr>
+            {{ end }}
+        </tbody>
+    </table>
+</div>
+
+<!-- PAGINATION -->
+<div style="margin-top: 25px; display: flex; justify-content: space-between; align-items: center;">
+    <div style="color: #64748b; font-size: 14px;">
+        Menampilkan <strong>{{ len .buku }}</strong> dari <strong>{{ .total }}</strong> data buku
+    </div>
+    
+    {{ if gt .totalPages 1 }}
+    <div style="display: flex; gap: 5px;">
+        <!-- PREVIOUS BUTTON -->
+        {{ if .hasPrev }}
+        <a href="/buku?page={{ .prevPage }}&limit={{ $.limit }}" 
+           style="
+               padding: 8px 16px;
+               background: white;
+               border: 1px solid #e2e8f0;
+               border-radius: 10px;
+               color: #475569;
+               text-decoration: none;
+               font-weight: 600;
+               font-size: 13px;
+               transition: all 0.2s;
+           "
+           onmouseover="this.style.background='#f1f5f9'"
+           onmouseout="this.style.background='white'"
+        >
+            Sebelumnya
+        </a>
+        {{ else }}
+        <span 
+           style="
+               padding: 8px 16px;
+               background: #f1f5f9;
+               border: 1px solid #e2e8f0;
+               border-radius: 10px;
+               color: #94a3b8;
+               font-weight: 600;
+               font-size: 13px;
+               cursor: not-allowed;
+           "
+        >
+            Sebelumnya
+        </span>
+        {{ end }}
+
+        <!-- PAGE NUMBERS -->
+        {{ $currentPage := .page }}
+        {{ range $p := .pages }}
+            {{ if eq $p $currentPage }}
+            <span 
+               style="
+                   padding: 8px 14px;
+                   background: #2563eb;
+                   color: white;
+                   border-radius: 10px;
+                   font-weight: 600;
+                   font-size: 13px;
+               "
+            >
+                {{ $p }}
+            </span>
+            {{ else }}
+            <a href="/buku?page={{ $p }}&limit={{ $.limit }}" 
+               style="
+                   padding: 8px 14px;
+                   background: white;
+                   border: 1px solid #e2e8f0;
+                   border-radius: 10px;
+                   color: #475569;
+                   text-decoration: none;
+                   font-weight: 600;
+                   font-size: 13px;
+                   transition: all 0.2s;
+               "
+               onmouseover="this.style.background='#f1f5f9'"
+               onmouseout="this.style.background='white'"
+            >
+                {{ $p }}
+            </a>
+            {{ end }}
+        {{ end }}
+
+        <!-- NEXT BUTTON -->
+        {{ if .hasNext }}
+        <a href="/buku?page={{ .nextPage }}&limit={{ $.limit }}" 
+           style="
+               padding: 8px 16px;
+               background: white;
+               border: 1px solid #e2e8f0;
+               border-radius: 10px;
+               color: #475569;
+               text-decoration: none;
+               font-weight: 600;
+               font-size: 13px;
+               transition: all 0.2s;
+           "
+           onmouseover="this.style.background='#f1f5f9'"
+           onmouseout="this.style.background='white'"
+        >
+            Berikutnya
+        </a>
+        {{ else }}
+        <span 
+           style="
+               padding: 8px 16px;
+               background: #f1f5f9;
+               border: 1px solid #e2e8f0;
+               border-radius: 10px;
+               color: #94a3b8;
+               font-weight: 600;
+               font-size: 13px;
+               cursor: not-allowed;
+           "
+        >
+            Berikutnya
+        </span>
+        {{ end }}
+    </div>
+    {{ end }}
+</div>
+
+<!-- ADD MODAL -->
+<div id="modal" 
+    style="
+        display:none;
+        position:fixed;
+        top:0;
+        left:0;
+        width:100%;
+        height:100%;
+        background:rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(4px);
+        justify-content:center;
+        align-items:center;
+        z-index: 1000;
+    ">
+
+    <div style="
+        background:white;
+        width:500px;
+        padding:30px;
+        border-radius:20px;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        max-height: 85vh;
+        overflow-y: auto;
+    ">
+
+        <h2 style="margin-bottom:20px; color: #0f172a; font-weight: bold;">
+            Tambah Buku Baru
+        </h2>
+
+        <form 
+            action="/buku/store" 
+            method="POST"
+            enctype="multipart/form-data"
+        >
+            <label class="modal-form-label">ID Buku (Kode Unik)</label>
+            <input 
+                type="text"
+                name="id_buku"
+                placeholder="Contoh: B001, BK-02"
+                required
+                class="modal-form-input"
+            >
+
+            <label class="modal-form-label">ISBN</label>
+            <input 
+                type="text"
+                name="isbn"
+                id="add-isbn"
+                placeholder="Masukkan ISBN"
+                required
+                class="modal-form-input"
+            >
+
+            <!-- Visual QR Code Preview Box -->
+            <div id="add-qr-preview-container" style="display: none; margin-bottom: 15px; text-align: 
+            center; background: #f8fafc; border: 2px dashed #cbd5e1; padding: 15px; border-radius: 12px; transition: all 0.3s ease;">
+                <p style="margin-top: 0; margin-bottom: 10px; font-size: 12px; color: #64748b; 
+                font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Visual QR Code Preview</p>
+                <div style="background: white; padding: 10px; display: inline-block; border-radius: 8px; 
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);">
+                    <img id="add-qr-preview-image" src="" alt="QR Code Preview" style="width: 150px; height: 150px; display: block;">
+                </div>
+            </div>
+
+            <label class="modal-form-label">Judul Buku</label>
+            <input 
+                type="text"
+                name="judul"
+                placeholder="Masukkan Judul Buku"
+                required
+                class="modal-form-input"
+            >
+
+            <label class="modal-form-label">Pengarang</label>
+            <input 
+                type="text"
+                name="pengarang"
+                placeholder="Masukkan Pengarang"
+                required
+                class="modal-form-input"
+            >
+
+            <label class="modal-form-label">Penerbit</label>
+            <input 
+                type="text"
+                name="penerbit"
+                placeholder="Masukkan Penerbit"
+                required
+                class="modal-form-input"
+            >
+
+            <label class="modal-form-label">Tahun Terbit</label>
+            <input 
+                type="number"
+                name="tahun_terbit"
+                placeholder="Masukkan Tahun Terbit"
+                required
+                class="modal-form-input"
+            >
+
+            <label class="modal-form-label">Stok Buku</label>
+            <input 
+                type="number"
+                name="stok"
+                placeholder="Masukkan Stok Awal"
+                required
+                class="modal-form-input"
+            >
+
+            <label class="modal-form-label">Kategori</label>
+            <select name="id_kategori" class="modal-form-input" required>
+                <option value="">-- Pilih Kategori --</option>
+                {{ range $k := .kategori }}
+                <option value="{{ $k.IDKategori }}">{{ $k.NamaKategori }}</option>
+                {{ end }}
+            </select>
+
+            <label class="modal-form-label">Rak Buku</label>
+            <select name="id_rak" class="modal-form-input" required>
+                <option value="">-- Pilih Rak --</option>
+                {{ range $r := .rak }}
+                <option value="{{ $r.IDRak }}">{{ $r.NamaRak }} - {{ $r.Lokasi }}</option>
+                {{ end }}
+            </select>
+
+            <label class="modal-form-label">Kode QR (Opsional)</label>
+            <input 
+                type="text"
+                name="qr"
+                id="add-qr"
+                placeholder="Kode QR"
+                class="modal-form-input"
+            >
+
+            <label class="modal-form-label">Cover Buku</label>
+            <input 
+                type="file"
+                name="cover"
+                style="margin-bottom:20px; font-size: 13px;"
+            >
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button 
+                    type="button"
+                    onclick="closeModal()"
+                    style="
+                        padding:12px 20px;
+                        background:#f1f5f9;
+                        color:#475569;
+                        border:none;
+                        border-radius:10px;
+                        cursor:pointer;
+                        font-weight: 600;
+                        transition: background 0.2s;
+                    "
+                    onmouseover="this.style.background='#e2e8f0'"
+                    onmouseout="this.style.background='#f1f5f9'"
+                >
+                    Batal
+                </button>
+                <button 
+                    type="submit"
+                    style="
+                        padding:12px 20px;
+                        background:#2563eb;
+                        color:white;
+                        border:none;
+                        border-radius:10px;
+                        cursor:pointer;
+                        font-weight: 600;
+                        transition: background 0.2s;
+                    "
+                    onmouseover="this.style.background='#1d4ed8'"
+                    onmouseout="this.style.background='#2563eb'"
+                >
+                    Simpan
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<!-- EDIT MODAL -->
+<div id="editModal" 
+    style="
+        display:none;
+        position:fixed;
+        top:0;
+        left:0;
+        width:100%;
+        height:100%;
+        background:rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(4px);
+        justify-content:center;
+        align-items:center;
+        z-index: 1000;
+    ">
+
+    <div style="
+        background:white;
+        width:500px;
+        padding:30px;
+        border-radius:20px;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        max-height: 85vh;
+        overflow-y: auto;
+    ">
+
+        <h2 style="margin-bottom:20px; color: #0f172a; font-weight: bold;">
+            Edit Data Buku
+        </h2>
+
+        <form 
+            action="/buku/update" 
+            method="POST"
+            enctype="multipart/form-data"
+        >
+            <input type="hidden" name="id_buku" id="edit-id">
+
+            <label class="modal-form-label">ISBN</label>
+            <input 
+                type="text"
+                name="isbn"
+                id="edit-isbn"
+                placeholder="ISBN"
+                required
+                class="modal-form-input"
+            >
+
+            <!-- Visual QR Code Preview Box -->
+            <div id="edit-qr-preview-container" style="display: none; margin-bottom: 15px; 
+            text-align: center; background: #f8fafc; border: 2px dashed #cbd5e1; padding: 
+            15px; border-radius: 12px; transition: all 0.3s ease;">
+                <p style="margin-top: 0; margin-bottom: 10px; font-size: 12px; color: #64748b; font-weight: 
+                600; text-transform: uppercase; letter-spacing: 0.05em;">Visual QR Code Preview</p>
+                <div style="background: white; padding: 10px; display: inline-block; border-radius: 
+                8px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);">
+                    <img id="edit-qr-preview-image" src="" alt="QR Code Preview" style="width: 150px; height: 150px; display: block;">
+                </div>
+            </div>
+
+            <label class="modal-form-label">Judul Buku</label>
+            <input 
+                type="text"
+                name="judul"
+                id="edit-judul"
+                placeholder="Judul Buku"
+                required
+                class="modal-form-input"
+            >
+
+            <label class="modal-form-label">Pengarang</label>
+            <input 
+                type="text"
+                name="pengarang"
+                id="edit-pengarang"
+                placeholder="Pengarang"
+                required
+                class="modal-form-input"
+            >
+
+            <label class="modal-form-label">Penerbit</label>
+            <input 
+                type="text"
+                name="penerbit"
+                id="edit-penerbit"
+                placeholder="Penerbit"
+                required
+                class="modal-form-input"
+            >
+
+            <label class="modal-form-label">Tahun Terbit</label>
+            <input 
+                type="number"
+                name="tahun_terbit"
+                id="edit-tahun-terbit"
+                placeholder="Tahun Terbit"
+                required
+                class="modal-form-input"
+            >
+
+            <label class="modal-form-label">Stok Buku</label>
+            <input 
+                type="number"
+                name="stok"
+                id="edit-stok"
+                placeholder="Stok Buku"
+                required
+                class="modal-form-input"
+            >
+
+            <label class="modal-form-label">Kategori</label>
+            <select name="id_kategori" id="edit-kategori" class="modal-form-input" required>
+                {{ range $k := .kategori }}
+                <option value="{{ $k.IDKategori }}">{{ $k.NamaKategori }}</option>
+                {{ end }}
+            </select>
+
+            <label class="modal-form-label">Rak Buku</label>
+            <select name="id_rak" id="edit-rak" class="modal-form-input" required>
+                {{ range $r := .rak }}
+                <option value="{{ $r.IDRak }}">{{ $r.NamaRak }} - {{ $r.Lokasi }}</option>
+                {{ end }}
+            </select>
+
+            <label class="modal-form-label">Kode QR (Opsional)</label>
+            <input 
+                type="text"
+                name="qr"
+                id="edit-qr"
+                placeholder="Kode QR"
+                class="modal-form-input"
+            >
+
+            <label class="modal-form-label">Cover Buku (Kosongkan jika tidak ingin diubah)</label>
+            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px;">
+                <img id="edit-preview-cover" src="" width="45" height="60" style="border-radius: 
+                6px; object-fit: cover; display: none; border: 1px solid #cbd5e1;">
+                <input 
+                    type="file"
+                    name="cover"
+                    style="font-size: 13px;"
+                    onchange="previewEditCover(this)"
+                >
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button 
+                    type="button"
+                    onclick="closeEditModal()"
+                    style="
+                        padding:12px 20px;
+                        background:#f1f5f9;
+                        color:#475569;
+                        border:none;
+                        border-radius:10px;
+                        cursor:pointer;
+                        font-weight: 600;
+                        transition: background 0.2s;
+                    "
+                    onmouseover="this.style.background='#e2e8f0'"
+                    onmouseout="this.style.background='#f1f5f9'"
+                >
+                    Batal
+                </button>
+                <button 
+                    type="submit"
+                    style="
+                        padding:12px 20px;
+                        background:#2563eb;
+                        color:white;
+                        border:none;
+                        border-radius:10px;
+                        cursor:pointer;
+                        font-weight: 600;
+                        transition: background 0.2s;
+                    "
+                    onmouseover="this.style.background='#1d4ed8'"
+                    onmouseout="this.style.background='#2563eb'"
+                >
+                    Simpan Perubahan
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<script>
+// Helper function to update the visual QR code preview box
+function updateQRPreview(type, value, isFilename = false) {
+    const container = document.getElementById(type + '-qr-preview-container');
+    const img = document.getElementById(type + '-qr-preview-image');
+    
+    if (value && value.trim() !== '') {
+        if (isFilename) {
+            // Load the existing saved QR file from local uploads
+            img.src = '/static/uploads/qr/' + value;
+        } else {
+            // Construct the QR Code API URL for real-time preview
+            const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=' + encodeURIComponent(value);
+            img.src = qrUrl;
+        }
+        container.style.display = 'block';
+    } else {
+        img.src = '';
+        container.style.display = 'none';
+    }
+}
+
+function openEditModal(id) {
+    fetch('/buku/edit/' + id)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Gagal mengambil data buku');
+            }
+            return response.json();
+        })
+        .then(data => {
+            document.getElementById('edit-id').value = data.IDBuku;
+            document.getElementById('edit-isbn').value = data.ISBN;
+            document.getElementById('edit-judul').value = data.Judul;
+            document.getElementById('edit-pengarang').value = data.Pengarang;
+            document.getElementById('edit-penerbit').value = data.Penerbit;
+            document.getElementById('edit-tahun-terbit').value = data.TahunTerbit;
+            document.getElementById('edit-stok').value = data.Stok;
+            document.getElementById('edit-kategori').value = data.IDKategori;
+            document.getElementById('edit-rak').value = data.IDRak;
+            document.getElementById('edit-qr').value = data.QR;
+            
+            // Show QR Code Preview in Edit Modal on load (using the saved file name)
+            updateQRPreview('edit', data.QR || data.ISBN, !!data.QR);
+            
+            const preview = document.getElementById('edit-preview-cover');
+            if (data.Cover) {
+                preview.src = '/static/uploads/cover/' + data.Cover;
+                preview.style.display = 'block';
+            } else {
+                preview.style.display = 'none';
+            }
+            
+            document.getElementById('editModal').style.display = 'flex';
+        })
+        .catch(err => {
+            alert(err.message);
+        });
+}
+
+function closeEditModal() {
+    document.getElementById('editModal').style.display = 'none';
+}
+
+function previewEditCover(input) {
+    const preview = document.getElementById('edit-preview-cover');
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            preview.src = e.target.result;
+            preview.style.display = 'block';
+        }
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+// Auto-generate QR code from ISBN in real-time for Add Modal
+document.getElementById('add-isbn').addEventListener('input', function() {
+    document.getElementById('add-qr').value = this.value;
+    updateQRPreview('add', this.value);
+});
+
+document.getElementById('add-qr').addEventListener('input', function() {
+    updateQRPreview('add', this.value);
+});
+
+// Auto-generate QR code from ISBN in real-time for Edit Modal
+document.getElementById('edit-isbn').addEventListener('input', function() {
+    document.getElementById('edit-qr').value = this.value;
+    updateQRPreview('edit', this.value);
+});
+
+document.getElementById('edit-qr').addEventListener('input', function() {
+    updateQRPreview('edit', this.value);
+});
+</script>
+
+{{ end }}

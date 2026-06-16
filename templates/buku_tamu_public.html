@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ .title }}</title>
+    <!-- Modern Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: #f8fafc;
+            color: #1e293b;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Nav Bar / Top Bar */
+        .public-navbar {
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+        }
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            font-size: 20px;
+            color: #1e3a8a;
+        }
+        .admin-link {
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+        .admin-link.login {
+            background: #f1f5f9;
+            color: #475569;
+        }
+        .admin-link.login:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+        .admin-link.dashboard {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+        }
+        .admin-link.dashboard:hover {
+            background: #dbeafe;
+        }
+
+        /* Container Layout */
+        .main-container {
+            max-width: 1200px;
+            margin: 40px auto;
+            width: 95%;
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 30px;
+            flex-grow: 1;
+        }
+        @media (max-width: 968px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Form Card */
+        .form-card {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            padding: 32px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .welcome-badge {
+            background: #eff6ff;
+            color: #2563eb;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 20px;
+            width: max-content;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 12px;
+        }
+        .form-title {
+            font-size: 24px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+        .form-subtitle {
+            font-size: 14px;
+            color: #64748b;
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        /* Input styles */
+        .input-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .input-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #475569;
+        }
+        .input-field {
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s ease;
+            width: 100%;
+            background: #f8fafc;
+        }
+        .input-field:focus {
+            border-color: #2563eb;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+        .select-field {
+            cursor: pointer;
+        }
+
+        .submit-btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 14px 20px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 10px;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
+        }
+        .submit-btn:hover {
+            background: #1d4ed8;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.2);
+        }
+
+        /* Alert notifications */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .alert.error {
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+        .alert.success {
+            background: #f0fdf4;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        /* List Card */
+        .list-card {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            padding: 32px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+        }
+        .list-title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .list-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .list-badge {
+            background: #f1f5f9;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 12px;
+        }
+
+        /* Table inside public view */
+        .guest-table-wrapper {
+            flex-grow: 1;
+            overflow-y: auto;
+            max-height: 480px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+        }
+        .guest-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+        .guest-table th {
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 12px 16px;
+            border-bottom: 1px solid #e2e8f0;
+            position: sticky;
+            top: 0;
+        }
+        .guest-table td {
+            padding: 14px 16px;
+            font-size: 13px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #334155;
+        }
+        .guest-table tr:last-child td {
+            border-bottom: none;
+        }
+        .guest-time {
+            font-weight: 600;
+            color: #2563eb;
+            font-size: 12px;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #94a3b8;
+            font-style: italic;
+            font-size: 13px;
+        }
+
+        /* Footer styling */
+        .public-footer {
+            background: white;
+            border-top: 1px solid #e2e8f0;
+            padding: 16px;
+            text-align: center;
+            font-size: 12px;
+            color: #64748b;
+            margin-top: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NAV BAR -->
+    <nav class="public-navbar">
+        <div class="logo-section">
+            📚 Library App
+        </div>
+        <div>
+            {{ if .isLoggedIn }}
+                <a href="/dashboard" class="admin-link dashboard">📁 Dasbor Admin</a>
+            {{ else }}
+                <a href="/" class="admin-link login">🔑 Login Admin</a>
+            {{ end }}
+        </div>
+    </nav>
+
+    <!-- MAIN CONTAINER -->
+    <main class="main-container">
+        
+        <!-- FORM CARD -->
+        <section class="form-card">
+            <div class="welcome-badge">Mulai Kunjungan</div>
+            <h1 class="form-title">Daftar Buku Tamu</h1>
+            <p class="form-subtitle">Selamat datang di perpustakaan! Silakan daftarkan nama dan instansi Anda di bawah ini sebelum memasuki area membaca.</p>
+
+            <!-- Notifications -->
+            <div id="notification-area"></div>
+
+            <form action="/buku-tamu/store" method="POST" id="guestbook-form">
+                <div class="input-group">
+                    <label for="nama">Nama Lengkap</label>
+                    <input type="text" id="nama" name="nama" placeholder="Masukkan nama lengkap Anda..." class="input-field" required autocomplete="off">
+                </div>
+
+                <div class="input-group">
+                    <label for="instansi">Instansi / Kelas / Sekolah</label>
+                    <input type="text" id="instansi" name="instansi" placeholder="Contoh: Kelas XII-A, Umum, atau SMA 1 Jkt..." class="input-field" required autocomplete="off">
+                </div>
+
+                <div class="input-group">
+                    <label for="keperluan">Keperluan Kunjungan</label>
+                    <select id="keperluan" name="keperluan" class="input-field select-field" required>
+                        <option value="">-- Pilih Keperluan --</option>
+                        <option value="Membaca Buku">Membaca Buku / Studi Mandiri</option>
+                        <option value="Meminjam Buku">Meminjam Buku</option>
+                        <option value="Mengembalikan Buku">Mengembalikan Buku</option>
+                        <option value="Membuat Kartu Anggota">Membuat Kartu Anggota</option>
+                        <option value="Lainnya">Keperluan Lainnya</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="submit-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" 
+                    stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path></svg>
+                    Kirim Kunjungan
+                </button>
+            </form>
+        </section>
+
+        <!-- LIST CARD -->
+        <section class="list-card">
+            <div class="list-title-row">
+                <h2 class="list-title">
+                    <span>👥</span> Pengunjung Hari Ini
+                </h2>
+                <span class="list-badge">{{ len .guests }} Tamu</span>
+            </div>
+
+            <div class="guest-table-wrapper">
+                <table class="guest-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 80px;">Jam</th>
+                            <th>Nama Pengunjung</th>
+                            <th>Instansi</th>
+                            <th>Keperluan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{ if .guests }}
+                            {{ range .guests }}
+                            <tr>
+                                <td class="guest-time">{{ .Tanggal.Format "15:04" }} WIB</td>
+                                <td style="font-weight: 700; color: #0f172a;">{{ .Nama }}</td>
+                                <td>{{ .Instansi }}</td>
+                                <td style="font-size: 12px; font-weight: 500; color: #475569;">{{ .Keperluan }}</td>
+                            </tr>
+                            {{ end }}
+                        {{ else }}
+                            <tr>
+                                <td colspan="4" class="empty-state">
+                                    Belum ada kunjungan tercatat hari ini. Jadilah yang pertama berkunjung! 😊
+                                </td>
+                            </tr>
+                        {{ end }}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="public-footer">
+        © UPT Perpustakaan Widya Mandala • Sistem Buku Tamu Digital • Dicetak pada {{ .now.Format "02 Jan 2006" }}
+    </footer>
+
+    <!-- Script to handle URL alerts -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const notificationArea = document.getElementById("notification-area");
+
+            if (urlParams.has("error")) {
+                notificationArea.innerHTML = `
+                    <div class="alert error">
+                        <span>⚠️</span> ${urlParams.get("error")}
+                    </div>
+                `;
+            } else if (urlParams.has("success")) {
+                notificationArea.innerHTML = `
+                    <div class="alert success">
+                        <span>✅</span> ${urlParams.get("success")}
+                    </div>
+                `;
+                // Clear form inputs on success
+                document.getElementById("guestbook-form").reset();
+                
+                // Remove success parameter from URL so reload doesn't re-alert
+                setTimeout(() => {
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                }, 3000);
+            }
+        });
+    </script>
+</body>
+</html>

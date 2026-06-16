@@ -1,0 +1,666 @@
+{{ define "content" }}
+
+<style>
+    /* Table row numbering using CSS counter */
+    .siswa-table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    }
+    .siswa-table {
+        counter-reset: row-num;
+        border-collapse: collapse;
+        width: 100%;
+        background: white;
+    }
+    .siswa-table tr.data-row {
+        counter-increment: row-num;
+        border-bottom: 1px solid #f1f5f9;
+        transition: background-color 0.2s;
+    }
+    .siswa-table tr.data-row:hover {
+        background-color: #f8fafc;
+    }
+    .siswa-table tr.data-row td.no-col::before {
+        content: counter(row-num);
+    }
+
+    /* Column Styles */
+    .siswa-table th {
+        font-weight: 600;
+        text-align: left;
+        padding: 16px 20px;
+        font-size: 14px;
+        letter-spacing: 0.05em;
+    }
+    .siswa-table td {
+        padding: 14px 20px;
+        font-size: 14px;
+        color: #334155;
+    }
+
+    /* Action Buttons styling */
+    .action-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        margin-right: 5px;
+    }
+    .edit-btn {
+        background-color: #eff6ff;
+        color: #2563eb;
+    }
+    .edit-btn:hover {
+        background-color: #2563eb;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+    }
+    .delete-btn {
+        background-color: #fef2f2;
+        color: #ef4444;
+    }
+    .delete-btn:hover {
+        background-color: #ef4444;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+    }
+    
+    /* Input design system for forms inside modals */
+    .modal-form-label {
+        margin-bottom: 6px; 
+        font-weight: 600; 
+        font-size: 13px; 
+        color: #475569;
+        display: block;
+    }
+    .modal-form-input {
+        width: 100%;
+        padding: 12px 15px;
+        margin-bottom: 15px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        background-color: #f8fafc;
+        font-size: 14px;
+        transition: all 0.2s;
+        color: #0f172a;
+    }
+    .modal-form-input:focus {
+        outline: none;
+        border-color: #2563eb;
+        background-color: white;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+</style>
+
+<div style="margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center;">
+    <div style="display: flex; align-items: center; gap: 20px;">
+        <div>
+            <p style="color: #64748b; font-size: 14px;">Kelola data siswa perpustakaan dengan mudah</p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; background: white; padding: 4px 12px; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+            <span style="font-size: 13px; color: #475569; font-weight: 500;">Tampilkan:</span>
+            <select onchange="window.location = '/siswa?page=1&limit=' + this.value" 
+                    style="
+                        border: none;
+                        background: none;
+                        font-size: 13px;
+                        color: #1e293b;
+                        font-weight: 600;
+                        cursor: pointer;
+                        outline: none;
+                        padding-right: 4px;
+                    ">
+                <option value="5" {{ if eq .limit 5 }}selected{{ end }}>5</option>
+                <option value="10" {{ if eq .limit 10 }}selected{{ end }}>10</option>
+                <option value="15" {{ if eq .limit 15 }}selected{{ end }}>15</option>
+            </select>
+            <span style="font-size: 13px; color: #64748b;">baris</span>
+        </div>
+    </div>
+    <button onclick="openModal()" 
+        style="
+            padding:12px 24px;
+            background:#2563eb;
+            color:white;
+            border:none;
+            border-radius:12px;
+            cursor:pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.2);
+            transition: all 0.2s;
+        "
+        onmouseover="this.style.background='#1d4ed8'; this.style.transform='translateY(-1px)'"
+        onmouseout="this.style.background='#2563eb'; this.style.transform='translateY(0)'"
+    >
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        Tambah Siswa
+    </button>
+</div>
+
+<div class="siswa-table-wrapper">
+    <table class="siswa-table" style="counter-reset: row-num {{ .offset }};" cellpadding="0" cellspacing="0">
+    <thead>
+        <tr style="background:#2563eb; color:white;">
+            <th width="80" style="text-align: center;">No</th>
+            <th width="100">Foto</th>
+            <th width="120">NIS</th>
+            <th>Nama</th>
+            <th width="80">JK</th>
+            <th width="120">Kelas</th>
+            <th>Alamat</th>
+            <th width="120" style="text-align: center;">Aksi</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{ range $i, $s := .siswa }}
+        <tr class="data-row">
+            <td class="no-col" style="font-weight: bold; color: #64748b; text-align: center;"></td>
+            <td>
+                {{ if $s.Foto }}
+                <img 
+                    src="/static/uploads/siswa/{{ $s.Foto }}" 
+                    width="45"
+                    height="45"
+                    style="border-radius:10px; object-fit: cover; border: 1px solid #e2e8f0;"
+                >
+                {{ else }}
+                <div style="width: 45px; height: 45px; border-radius: 10px; background-color: #f1f5f9; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-weight: bold; border: 1px solid #e2e8f0;">
+                    N/A
+                </div>
+                {{ end }}
+            </td>
+            <td style="font-weight: 500; color: #0f172a;">{{ $s.NIS }}</td>
+            <td style="font-weight: 600; color: #0f172a;">{{ $s.NamaSiswa }}</td>
+            <td>
+                {{ if eq $s.JenisKelamin "L" }}
+                <span style="background-color: #eff6ff; color: #1d4ed8; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 12px;">Laki-Laki</span>
+                {{ else }}
+                <span style="background-color: #fdf2f8; color: #be185d; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 12px;">Perempuan</span>
+                {{ end }}
+            </td>
+            <td>{{ $s.Kelas }}</td>
+            <td>{{ $s.Alamat }}</td>
+            <td style="text-align: center; white-space: nowrap;">
+                <!-- EDIT BUTTON -->
+                <button type="button" class="action-btn edit-btn" onclick="openEditModal('{{ $s.IDSiswa }}')" title="Edit Data">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                        <path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                </button>
+                <!-- DELETE BUTTON -->
+                <a href="/siswa/delete/{{ $s.IDSiswa }}" class="action-btn delete-btn" onclick="return confirm('Yakin ingin menghapus data siswa {{ $s.NamaSiswa }}?')" title="Hapus Data">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        <line x1="10" y1="11" x2="10" y2="17"></line>
+                        <line x1="14" y1="11" x2="14" y2="17"></line>
+                    </svg>
+                </a>
+            </td>
+        </tr>
+        {{ else }}
+        <tr>
+            <td colspan="8" style="text-align: center; padding: 40px; color: #94a3b8; font-size: 15px;">
+                Belum ada data siswa.
+            </td>
+        </tr>
+        {{ end }}
+    </tbody>
+</table>
+</div>
+
+<!-- PAGINATION -->
+<div style="margin-top: 25px; display: flex; justify-content: space-between; align-items: center;">
+    <div style="color: #64748b; font-size: 14px;">
+        Menampilkan <strong>{{ len .siswa }}</strong> dari <strong>{{ .total }}</strong> data siswa
+    </div>
+    
+    {{ if gt .totalPages 1 }}
+    <div style="display: flex; gap: 5px;">
+        <!-- PREVIOUS BUTTON -->
+        {{ if .hasPrev }}
+        <a href="/siswa?page={{ .prevPage }}&limit={{ .limit }}" 
+           style="
+               padding: 8px 16px;
+               background: white;
+               border: 1px solid #e2e8f0;
+               border-radius: 10px;
+               color: #475569;
+               text-decoration: none;
+               font-weight: 600;
+               font-size: 13px;
+               transition: all 0.2s;
+           "
+           onmouseover="this.style.background='#f1f5f9'"
+           onmouseout="this.style.background='white'"
+        >
+            Sebelumnya
+        </a>
+        {{ else }}
+        <span 
+           style="
+               padding: 8px 16px;
+               background: #f1f5f9;
+               border: 1px solid #e2e8f0;
+               border-radius: 10px;
+               color: #94a3b8;
+               font-weight: 600;
+               font-size: 13px;
+               cursor: not-allowed;
+           "
+        >
+            Sebelumnya
+        </span>
+        {{ end }}
+
+        <!-- PAGE NUMBERS -->
+        {{ $currentPage := .page }}
+        {{ range $p := .pages }}
+            {{ if eq $p $currentPage }}
+            <span 
+               style="
+                   padding: 8px 14px;
+                   background: #2563eb;
+                   color: white;
+                   border-radius: 10px;
+                   font-weight: 600;
+                   font-size: 13px;
+               "
+            >
+                {{ $p }}
+            </span>
+            {{ else }}
+            <a href="/siswa?page={{ $p }}&limit={{ $.limit }}" 
+               style="
+                   padding: 8px 14px;
+                   background: white;
+                   border: 1px solid #e2e8f0;
+                   border-radius: 10px;
+                   color: #475569;
+                   text-decoration: none;
+                   font-weight: 600;
+                   font-size: 13px;
+                   transition: all 0.2s;
+               "
+               onmouseover="this.style.background='#f1f5f9'"
+               onmouseout="this.style.background='white'"
+            >
+                {{ $p }}
+            </a>
+            {{ end }}
+        {{ end }}
+
+        <!-- NEXT BUTTON -->
+        {{ if .hasNext }}
+        <a href="/siswa?page={{ .nextPage }}&limit={{ .limit }}" 
+           style="
+               padding: 8px 16px;
+               background: white;
+               border: 1px solid #e2e8f0;
+               border-radius: 10px;
+               color: #475569;
+               text-decoration: none;
+               font-weight: 600;
+               font-size: 13px;
+               transition: all 0.2s;
+           "
+           onmouseover="this.style.background='#f1f5f9'"
+           onmouseout="this.style.background='white'"
+        >
+            Berikutnya
+        </a>
+        {{ else }}
+        <span 
+           style="
+               padding: 8px 16px;
+               background: #f1f5f9;
+               border: 1px solid #e2e8f0;
+               border-radius: 10px;
+               color: #94a3b8;
+               font-weight: 600;
+               font-size: 13px;
+               cursor: not-allowed;
+           "
+        >
+            Berikutnya
+        </span>
+        {{ end }}
+    </div>
+    {{ end }}
+</div>
+
+<!-- ADD MODAL -->
+<div id="modal" 
+    style="
+        display:none;
+        position:fixed;
+        top:0;
+        left:0;
+        width:100%;
+        height:100%;
+        background:rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(4px);
+        justify-content:center;
+        align-items:center;
+        z-index: 1000;
+    ">
+
+    <div style="
+        background:white;
+        width:500px;
+        padding:30px;
+        border-radius:20px;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    ">
+
+        <h2 style="margin-bottom:20px; color: #0f172a; font-weight: bold;">
+            Tambah Siswa
+        </h2>
+
+        <form 
+            action="/siswa/store" 
+            method="POST"
+            enctype="multipart/form-data"
+        >
+            <label class="modal-form-label">NIS</label>
+            <input 
+                type="text"
+                name="nis"
+                placeholder="Masukkan NIS"
+                required
+                class="modal-form-input"
+            >
+
+            <label class="modal-form-label">Nama Siswa</label>
+            <input 
+                type="text"
+                name="nama_siswa"
+                placeholder="Masukkan Nama Siswa"
+                required
+                class="modal-form-input"
+            >
+
+            <label class="modal-form-label">Jenis Kelamin</label>
+            <select 
+                name="jenis_kelamin"
+                class="modal-form-input"
+            >
+                <option value="L">Laki-Laki</option>
+                <option value="P">Perempuan</option>
+            </select>
+
+            <label class="modal-form-label">Kelas</label>
+            <input 
+                type="text"
+                name="kelas"
+                placeholder="Masukkan Kelas"
+                required
+                class="modal-form-input"
+            >
+
+            <label class="modal-form-label">Alamat</label>
+            <textarea 
+                name="alamat"
+                placeholder="Masukkan Alamat Lengkap"
+                class="modal-form-input"
+                style="height: 80px; resize: none;"
+            ></textarea>
+
+            <label class="modal-form-label">Foto Profil</label>
+            <input 
+                type="file"
+                name="foto"
+                style="margin-bottom:20px; font-size: 13px;"
+            >
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button 
+                    type="button"
+                    onclick="closeModal()"
+                    style="
+                        padding:12px 20px;
+                        background:#f1f5f9;
+                        color:#475569;
+                        border:none;
+                        border-radius:10px;
+                        cursor:pointer;
+                        font-weight: 600;
+                        transition: background 0.2s;
+                    "
+                    onmouseover="this.style.background='#e2e8f0'"
+                    onmouseout="this.style.background='#f1f5f9'"
+                >
+                    Batal
+                </button>
+                <button 
+                    type="submit"
+                    style="
+                        padding:12px 20px;
+                        background:#2563eb;
+                        color:white;
+                        border:none;
+                        border-radius:10px;
+                        cursor:pointer;
+                        font-weight: 600;
+                        transition: background 0.2s;
+                    "
+                    onmouseover="this.style.background='#1d4ed8'"
+                    onmouseout="this.style.background='#2563eb'"
+                >
+                    Simpan
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<!-- EDIT MODAL -->
+<div id="editModal" 
+    style="
+        display:none;
+        position:fixed;
+        top:0;
+        left:0;
+        width:100%;
+        height:100%;
+        background:rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(4px);
+        justify-content:center;
+        align-items:center;
+        z-index: 1000;
+    ">
+
+    <div style="
+        background:white;
+        width:500px;
+        padding:30px;
+        border-radius:20px;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    ">
+
+        <h2 style="margin-bottom:20px; color: #0f172a; font-weight: bold;">
+            Edit Data Siswa
+        </h2>
+
+        <form 
+            action="/siswa/update" 
+            method="POST"
+            enctype="multipart/form-data"
+        >
+            <input type="hidden" name="id_siswa" id="edit-id">
+
+            <label class="modal-form-label">NIS</label>
+            <input 
+                type="text"
+                name="nis"
+                id="edit-nis"
+                placeholder="Masukkan NIS"
+                required
+                class="modal-form-input"
+            >
+
+            <label class="modal-form-label">Nama Siswa</label>
+            <input 
+                type="text"
+                name="nama_siswa"
+                id="edit-nama"
+                placeholder="Masukkan Nama Siswa"
+                required
+                class="modal-form-input"
+            >
+
+            <label class="modal-form-label">Jenis Kelamin</label>
+            <select 
+                name="jenis_kelamin"
+                id="edit-jk"
+                class="modal-form-input"
+            >
+                <option value="L">Laki-Laki</option>
+                <option value="P">Perempuan</option>
+            </select>
+
+            <label class="modal-form-label">Kelas</label>
+            <input 
+                type="text"
+                name="kelas"
+                id="edit-kelas"
+                placeholder="Masukkan Kelas"
+                required
+                class="modal-form-input"
+            >
+
+            <label class="modal-form-label">Alamat</label>
+            <textarea 
+                name="alamat"
+                id="edit-alamat"
+                placeholder="Masukkan Alamat Lengkap"
+                class="modal-form-input"
+                style="height: 80px; resize: none;"
+            ></textarea>
+
+            <label class="modal-form-label">Foto Profil (Kosongkan jika tidak ingin diubah)</label>
+            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px;">
+                <img id="edit-preview-foto" src="" width="50" height="50" style="border-radius: 8px; object-fit: cover; display: none; border: 1px solid #cbd5e1;">
+                <input 
+                    type="file"
+                    name="foto"
+                    style="font-size: 13px;"
+                    onchange="previewEditImage(this)"
+                >
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button 
+                    type="button"
+                    onclick="closeEditModal()"
+                    style="
+                        padding:12px 20px;
+                        background:#f1f5f9;
+                        color:#475569;
+                        border:none;
+                        border-radius:10px;
+                        cursor:pointer;
+                        font-weight: 600;
+                        transition: background 0.2s;
+                    "
+                    onmouseover="this.style.background='#e2e8f0'"
+                    onmouseout="this.style.background='#f1f5f9'"
+                >
+                    Batal
+                </button>
+                <button 
+                    type="submit"
+                    style="
+                        padding:12px 20px;
+                        background:#2563eb;
+                        color:white;
+                        border:none;
+                        border-radius:10px;
+                        cursor:pointer;
+                        font-weight: 600;
+                        transition: background 0.2s;
+                    "
+                    onmouseover="this.style.background='#1d4ed8'"
+                    onmouseout="this.style.background='#2563eb'"
+                >
+                    Simpan Perubahan
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<script>
+function openEditModal(id) {
+    fetch('/siswa/edit/' + id)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Gagal mengambil data siswa');
+            }
+            return response.json();
+        })
+        .then(data => {
+            document.getElementById('edit-id').value = data.IDSiswa;
+            document.getElementById('edit-nis').value = data.NIS;
+            document.getElementById('edit-nama').value = data.NamaSiswa;
+            document.getElementById('edit-jk').value = data.JenisKelamin;
+            document.getElementById('edit-kelas').value = data.Kelas;
+            document.getElementById('edit-alamat').value = data.Alamat;
+            
+            const preview = document.getElementById('edit-preview-foto');
+            if (data.Foto) {
+                preview.src = '/static/uploads/siswa/' + data.Foto;
+                preview.style.display = 'block';
+            } else {
+                preview.style.display = 'none';
+            }
+            
+            document.getElementById('editModal').style.display = 'flex';
+        })
+        .catch(err => {
+            alert(err.message);
+        });
+}
+
+function closeEditModal() {
+    document.getElementById('editModal').style.display = 'none';
+}
+
+function previewEditImage(input) {
+    const preview = document.getElementById('edit-preview-foto');
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            preview.src = e.target.result;
+            preview.style.display = 'block';
+        }
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+</script>
+
+{{ end }}

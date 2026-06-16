@@ -1,0 +1,133 @@
+{{ define "content" }}
+
+<style>
+    .edit-card {
+        background: white;
+        padding: 35px;
+        border-radius: 15px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        max-width: 600px;
+        margin: 20px auto;
+    }
+    .edit-card h3 {
+        margin-top: 0;
+        margin-bottom: 8px;
+        color: #0f172a;
+        font-weight: 700;
+        font-size: 20px;
+    }
+    .edit-card p {
+        color: #64748b;
+        font-size: 14px;
+        margin-bottom: 25px;
+    }
+    .form-group {
+        margin-bottom: 20px;
+    }
+    .form-label {
+        display: block;
+        font-weight: 600;
+        font-size: 14px;
+        margin-bottom: 8px;
+        color: #475569;
+    }
+    .form-input {
+        width: 100%;
+        padding: 12px 15px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        background-color: #f8fafc;
+        font-size: 14px;
+        transition: all 0.2s;
+        box-sizing: border-box;
+        color: #0f172a;
+    }
+    .form-input:focus {
+        outline: none;
+        border-color: #2563eb;
+        background-color: white;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+    
+    .button-group {
+        display: flex;
+        gap: 10px;
+        margin-top: 25px;
+    }
+    .btn-submit {
+        background-color: #2563eb;
+        color: white;
+        padding: 12px 25px;
+        border: none;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        flex: 2;
+        transition: background-color 0.2s;
+        text-align: center;
+    }
+    .btn-submit:hover {
+        background-color: #1d4ed8;
+    }
+    .btn-cancel {
+        background-color: #f1f5f9;
+        color: #475569;
+        padding: 12px 25px;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        flex: 1;
+        transition: background-color 0.2s;
+        text-align: center;
+        text-decoration: none;
+    }
+    .btn-cancel:hover {
+        background-color: #e2e8f0;
+    }
+</style>
+
+<div class="edit-card">
+    <h3>Edit Catatan Kunjungan Tamu</h3>
+    <p>Perbarui informasi kunjungan tamu perpustakaan di bawah ini.</p>
+    
+    <form action="/admin/buku-tamu/update" method="POST">
+        <!-- Hidden Visitor ID -->
+        <input type="hidden" name="id_tamu" value="{{ .tamu.IDTamu }}">
+        
+        <div class="form-group">
+            <label class="form-label">Nama Lengkap</label>
+            <input type="text" name="nama" class="form-input" value="{{ .tamu.Nama }}" required autocomplete="off">
+        </div>
+        
+        <div class="form-group">
+            <label class="form-label">Instansi / Kelas</label>
+            <input type="text" name="instansi" class="form-input" value="{{ .tamu.Instansi }}" required autocomplete="off">
+        </div>
+        
+        <div class="form-group">
+            <label class="form-label">Keperluan Kunjungan</label>
+            <select name="keperluan" class="form-input" required>
+                <option value="Membaca Buku" {{ if eq .tamu.Keperluan "Membaca Buku" }}selected{{ end }}>Membaca Buku / Studi Mandiri</option>
+                <option value="Meminjam Buku" {{ if eq .tamu.Keperluan "Meminjam Buku" }}selected{{ end }}>Meminjam Buku</option>
+                <option value="Mengembalikan Buku" {{ if eq .tamu.Keperluan "Mengembalikan Buku" }}selected{{ end }}>Mengembalikan Buku</option>
+                <option value="Membuat Kartu Anggota" {{ if eq .tamu.Keperluan "Membuat Kartu Anggota" }}selected{{ end }}>Membuat Kartu Anggota</option>
+                <option value="Lainnya" {{ if eq .tamu.Keperluan "Lainnya" }}selected{{ end }}>Keperluan Lainnya</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Waktu Kunjungan</label>
+            <input type="datetime-local" name="tanggal" class="form-input" value="{{ .tamu.Tanggal.Format "2006-01-02T15:04" }}" required>
+        </div>
+        
+        <div class="button-group">
+            <a href="/admin/buku-tamu" class="btn-cancel">Batal</a>
+            <button type="submit" class="btn-submit">Simpan Perubahan</button>
+        </div>
+    </form>
+</div>
+
+{{ end }}

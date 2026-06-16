@@ -1,0 +1,708 @@
+{{ define "content" }}
+<style>
+    .report-container {
+        padding: 5px;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    /* Subtitle and header alignment */
+    .report-header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        margin-bottom: 24px;
+    }
+    .report-title {
+        font-size: 24px;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0;
+    }
+    .report-subtitle {
+        font-size: 14px;
+        color: #64748b;
+        margin: 6px 0 0 0;
+    }
+    .print-btn {
+        background: #10b981;
+        color: white;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s ease;
+    }
+    .print-btn:hover {
+        background: #059669;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15);
+    }
+
+    /* Filter Card */
+    .filter-card {
+        background: white;
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+        padding: 24px;
+        margin-bottom: 24px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+    .filter-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 16px;
+        align-items: flex-end;
+    }
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .filter-group label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #344155;
+    }
+    .filter-group input, .filter-group select {
+        padding: 10px 14px;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        font-size: 13px;
+        outline: none;
+        background: white;
+        transition: border-color 0.2s ease;
+        height: 40px;
+    }
+    .filter-group input:focus, .filter-group select:focus {
+        border-color: #3b82f6;
+    }
+    .filter-actions {
+        display: flex;
+        gap: 12px;
+        height: 40px;
+    }
+    .btn-filter {
+        background: #2563eb;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        padding: 0 24px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.2s ease;
+        height: 100%;
+    }
+    .btn-filter:hover {
+        background: #1d4ed8;
+    }
+    .btn-reset {
+        background: #f1f5f9;
+        color: #475569;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 0 20px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        transition: all 0.2s ease;
+        height: 100%;
+        box-sizing: border-box;
+    }
+    .btn-reset:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+    }
+
+    /* Summary cards grid */
+    .stats-row {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+    @media (max-width: 1024px) {
+        .stats-row {
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        }
+    }
+    .stat-box {
+        background: white;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        padding: 16px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .stat-box.blue { border-top: 4px solid #3b82f6; }
+    .stat-box.green { border-top: 4px solid #10b981; }
+    .stat-box.yellow { border-top: 4px solid #f59e0b; }
+    .stat-box.red { border-top: 4px solid #ef4444; }
+    .stat-box.purple { border-top: 4px solid #a855f7; }
+
+    .stat-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    .stat-value {
+        font-size: 28px;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    /* Table styles */
+    .table-card {
+        background: white;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+    .report-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+    }
+    .report-table th {
+        background: #f8fafc;
+        color: #475569;
+        font-weight: 600;
+        font-size: 13px;
+        text-align: left;
+        padding: 14px 20px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .report-table td {
+        padding: 16px 20px;
+        font-size: 13px;
+        color: #334155;
+        border-bottom: 1px solid #f1f5f9;
+        vertical-align: middle;
+    }
+    .report-table tr:last-child td {
+        border-bottom: none;
+    }
+    .report-table tr.data-row {
+        counter-increment: row-num;
+    }
+    .report-table tr.data-row td.no-col::before {
+        content: counter(row-num);
+    }
+
+    /* Student Column */
+    .student-name {
+        font-weight: 700;
+        color: #1e293b;
+        font-size: 13px;
+    }
+    .student-nis {
+        font-size: 11px;
+        color: #64748b;
+        margin-top: 2px;
+    }
+
+    /* Book items */
+    .book-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .book-pill {
+        background: #f1f5f9;
+        border-radius: 6px;
+        padding: 6px 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 500;
+        color: #334155;
+        width: max-content;
+    }
+    .book-status-inline {
+        font-size: 10px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding-left: 8px;
+        border-left: 1px solid #cbd5e1;
+    }
+    .book-status-inline.returned {
+        color: #10b981;
+    }
+    .book-status-inline.borrowed {
+        color: #3b82f6;
+    }
+
+    /* Status Badges */
+    .badge-status {
+        padding: 6px 14px;
+        border-radius: 9999px;
+        font-size: 11px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    .badge-status.kembali {
+        background-color: #f0fdf4;
+        color: #15803d;
+    }
+    .badge-status.pinjam {
+        background-color: #eff6ff;
+        color: #1d4ed8;
+    }
+    .badge-status.sebagian {
+        background-color: #fffbeb;
+        color: #d97706;
+    }
+
+    /* Custom badges inside late col */
+    .status-badge-custom {
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+    }
+    .status-badge-custom.green {
+        background: #f0fdf4;
+        color: #15803d;
+        border: 1px solid #bbf7d0;
+    }
+    .status-badge-custom.blue {
+        background: #f0f9ff;
+        color: #0369a1;
+        border: 1px solid #bae6fd;
+    }
+    .late-badge-container {
+        display: none;
+        flex-direction: column;
+        gap: 6px;
+        align-items: flex-start;
+    }
+    .late-days-label {
+        background: #fffbeb;
+        color: #d97706;
+        border: 1px solid #fde68a;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        box-shadow: 0 1px 2px rgba(217, 119, 6, 0.05);
+    }
+    .late-fine-label {
+        background: #fef2f2;
+        color: #b91c1c;
+        border: 1px solid #fecaca;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        box-shadow: 0 1px 2px rgba(185, 28, 28, 0.05);
+    }
+
+    /* Pagination */
+    .pagination-wrapper {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 24px;
+        padding: 8px 0;
+    }
+    .pagination-info {
+        font-size: 13px;
+        color: #64748b;
+    }
+    .pagination-buttons {
+        display: flex;
+        gap: 6px;
+    }
+    .page-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 36px;
+        height: 36px;
+        padding: 0 12px;
+        border-radius: 6px;
+        border: 1px solid #cbd5e1;
+        background: white;
+        color: #334155;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+    .page-link:hover {
+        background: #f1f5f9;
+        border-color: #cbd5e1;
+        color: #0f172a;
+    }
+    .page-link.active {
+        background: #2563eb;
+        color: white;
+        border-color: #2563eb;
+    }
+    .page-link.disabled {
+        opacity: 0.5;
+        pointer-events: none;
+    }
+
+    body.print-mode-active .sidebar,
+    body.print-mode-active .topbar,
+    body.print-mode-active .no-print,
+    body.print-mode-active .filter-card,
+    body.print-mode-active .pagination-wrapper {
+        display: none !important;
+    }
+    body.print-mode-active .main {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        background: white !important;
+    }
+
+    @media print {
+        .sidebar, .topbar, .no-print, .filter-card, .pagination-wrapper {
+            display: none !important;
+        }
+        .main {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            background: white !important;
+        }
+        .container {
+            display: block !important;
+            width: 100% !important;
+        }
+        body {
+            background-color: white !important;
+            color: black !important;
+        }
+        .report-container {
+            padding: 0 !important;
+            background: white !important;
+        }
+        .report-header-row {
+            margin-bottom: 20px;
+        }
+        .table-card {
+            border: 1px solid #cbd5e1 !important;
+            box-shadow: none !important;
+            border-radius: 0 !important;
+        }
+        .report-table th {
+            border-bottom: 2px solid #000 !important;
+        }
+        .report-table td {
+            border-bottom: 1px solid #cbd5e1 !important;
+        }
+    }
+</style>
+
+<div class="report-container">
+
+    <div class="report-header-row">
+        <div>
+            <h2 class="report-title">Laporan Transaksi Perpustakaan</h2>
+            <p class="report-subtitle">Rekapitulasi dan pelaporan transaksi peminjaman & pengembalian buku</p>
+        </div>
+        <div class="no-print">
+            <button type="button" class="print-btn" onclick="printFullReport()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" 
+                stroke-linejoin="round" class="feather feather-printer"><polyline points="6 9 6 2 18 2 18 9"></polyline><path 
+                d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                Cetak Laporan
+            </button>
+        </div>
+    </div>
+    <div class="filter-card no-print">
+        <form class="filter-grid" method="GET" action="/transaksi/report">
+            <div class="filter-group">
+                <label>Tanggal Mulai</label>
+                <input type="date" name="start_date" value="{{ .startDate }}">
+            </div>
+            <div class="filter-group">
+                <label>Tanggal Selesai</label>
+                <input type="date" name="end_date" value="{{ .endDate }}">
+            </div>
+            <div class="filter-group">
+                <label>Status Transaksi</label>
+                <select name="status">
+                    <option value="all" {{ if eq .statusFilter "all" }}selected{{ end }}>Semua Status</option>
+                    <option value="P" {{ if eq .statusFilter "P" }}selected{{ end }}>Masih Dipinjam</option>
+                    <option value="KS" {{ if eq .statusFilter "KS" }}selected{{ end }}>Kembali Sebagian</option>
+                    <option value="K" {{ if eq .statusFilter "K" }}selected{{ end }}>Selesai / Kembali</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Jumlah Data</label>
+                <select name="limit">
+                    <option value="5" {{ if eq .limitStr "5" }}selected{{ end }}>5 Baris</option>
+                    <option value="10" {{ if eq .limitStr "10" }}selected{{ end }}>10 Baris</option>
+                    <option value="20" {{ if eq .limitStr "20" }}selected{{ end }}>20 Baris</option>
+                    <option value="50" {{ if eq .limitStr "50" }}selected{{ end }}>50 Baris</option>
+                    <option value="100" {{ if eq .limitStr "100" }}selected{{ end }}>100 Baris</option>
+                    <option value="all" {{ if eq .limitStr "all" }}selected{{ end }}>Semua Data</option>
+                </select>
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn-filter">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" 
+                    stroke-linecap="round" stroke-linejoin="round" class="feather feather-filter"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                    Filter
+                </button>
+                <a href="/transaksi/report" class="btn-reset">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="stats-row">
+        <div class="stat-box blue">
+            <span class="stat-label">Total Transaksi</span>
+            <span class="stat-value">{{ .totalPeminjaman }}</span>
+        </div>
+        <div class="stat-box green">
+            <span class="stat-label">Buku Kembali</span>
+            <span class="stat-value">{{ .totalPengembalian }}</span>
+        </div>
+        <div class="stat-box yellow">
+            <span class="stat-label">Sedang Dipinjam</span>
+            <span class="stat-value">{{ .totalSedangDipinjam }}</span>
+        </div>
+        <div class="stat-box red">
+            <span class="stat-label">Buku Terlambat</span>
+            <span class="stat-value">{{ .totalTerlambat }}</span>
+        </div>
+        <div class="stat-box purple">
+            <span class="stat-label">Denda Berjalan</span>
+            <span class="stat-value format-currency">Rp {{ .totalDenda }}</span>
+        </div>
+    </div>
+
+    <div class="table-card">
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th style="width: 60px; text-align: center;">No</th>
+                    <th>Siswa</th>
+                    <th>Daftar Buku</th>
+                    <th style="width: 140px;">Tgl Pinjam</th>
+                    <th style="width: 140px;">Tgl Kembali</th>
+                    <th style="width: 220px;">Keterlambatan & Denda</th>
+                    <th style="width: 130px; text-align: center;">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{ if .transaksi }}
+                    {{ range .transaksi }}
+                    <tr class="data-row" data-tgl-kembali="{{ .TglKembali.Format "2006-01-02" }}" data-status="{{ .Status }}">
+                        <td class="no-col" style="text-align: center; font-weight: 600; color: #64748b;"></td>
+                        <td>
+                            <div class="student-name">{{ .Siswa.NamaSiswa }}</div>
+                            <div class="student-nis">NIS: {{ .Siswa.NIS }}</div>
+                        </td>
+                        <td>
+                            <div class="book-list">
+                                {{ range .DetailTransaksi }}
+                                    <div class="book-pill">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" 
+                                        class="feather feather-book" style="color: #64748b; margin-right: 4px;">
+                                        <path d="M4 19.5A2.5 2.5 0 0 1 6 17h14v2H6a1.5 1.5 0 0 0-1.5 1.5v0a1.5 1.5 0 0 0 1.5 1.5h14v-2H6a2.5 2.5 0 0 1-2.5-2.5z"></path>
+                                        <path d="M6 2v17H4V2h2z"></path></svg>
+                                        <span>{{ .Buku.Judul }}</span>
+                                        {{ if eq .StatusKembali "K" }}
+                                            <span class="book-status-inline returned">✓ Kembali</span>
+                                        {{ else }}
+                                            <span class="book-status-inline borrowed">● Dipinjam</span>
+                                        {{ end }}
+                                    </div>
+                                {{ end }}
+                            </div>
+                        </td>
+                        <td>{{ .TanggalPinjam.Format "02 Jan 2006" }}</td>
+                        <td>{{ .TglKembali.Format "02 Jan 2006" }}</td>
+                        <td class="late-col">
+                            <!-- Pre-defined HTML structures populated dynamically by JS -->
+                            <div class="late-badge-container">
+                                <span class="late-days-label">⚠️ <span></span></span>
+                                <span class="late-fine-label">💰 <span></span></span>
+                            </div>
+                            <span class="status-badge-custom green">✓ Sudah Dikembalikan</span>
+                            <span class="status-badge-custom blue">● Dalam Tenggat</span>
+                        </td>
+                        <td style="text-align: center;">
+                            {{ if eq .Status "P" }}
+                                <span class="badge-status pinjam">Dipinjam</span>
+                            {{ else if eq .Status "KS" }}
+                                <span class="badge-status sebagian">Sebagian</span>
+                            {{ else if eq .Status "K" }}
+                                <span class="badge-status kembali">Kembali</span>
+                            {{ end }}
+                        </td>
+                    </tr>
+                    {{ end }}
+                {{ else }}
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 40px; color: #64748b; font-style: italic;">
+                            Tidak ada data laporan transaksi untuk filter yang dipilih.
+                        </td>
+                    </tr>
+                {{ end }}
+            </tbody>
+        </table>
+    </div>
+
+    {{ if gt .totalPages 1 }}
+    <div class="pagination-wrapper no-print">
+        <div class="pagination-info">
+            Menampilkan halaman <strong>{{ .page }}</strong> dari <strong>{{ .totalPages }}</strong> (Total <strong>{{ .totalRecords }}</strong> data)
+        </div>
+        <div class="pagination-buttons">
+            {{ if .hasPrev }}
+                <a href="/transaksi/report?page={{ .prevPage }}&start_date={{ .startDate }}&end_date={{ .endDate }}&status={{ .statusFilter }}&limit={{ .limitStr }}" class="page-link">Sebelumnya</a>
+            {{ else }}
+                <span class="page-link disabled">Sebelumnya</span>
+            {{ end }}
+
+            {{ range $p := .pages }}
+                {{ if eq $p $.page }}
+                    <span class="page-link active">{{ $p }}</span>
+                {{ else }}
+                    <a href="/transaksi/report?page={{ $p }}&start_date={{ $.startDate }}&end_date={{ $.endDate }}&status={{ $.statusFilter }}&limit={{ $.limitStr }}" class="page-link">{{ $p }}</a>
+                {{ end }}
+            {{ end }}
+
+            {{ if .hasNext }}
+                <a href="/transaksi/report?page={{ .nextPage }}&start_date={{ .startDate }}&end_date={{ .endDate }}&status={{ .statusFilter }}&limit={{ .limitStr }}" class="page-link">Berikutnya</a>
+            {{ else }}
+                <span class="page-link disabled">Berikutnya</span>
+            {{ end }}
+        </div>
+    </div>
+    {{ else }}
+    <div class="pagination-wrapper no-print" style="justify-content: flex-end;">
+        <div class="pagination-info">
+            Menampilkan seluruh <strong>{{ .totalRecords }}</strong> data
+        </div>
+    </div>
+    {{ end }}
+
+</div>
+
+<script>
+function printFullReport() {
+    const params = new URLSearchParams(window.location.search);
+    params.set('limit', 'all');
+    params.set('print', 'true');
+    const printUrl = window.location.pathname + '?' + params.toString();
+    window.open(printUrl, '_blank');
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+    // Auto print checking
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('print') === 'true') {
+        document.body.classList.add('print-mode-active');
+        setTimeout(() => {
+            window.print();
+            window.close();
+        }, 1000);
+    }
+
+    // Format Currency dynamically
+    document.querySelectorAll('.format-currency').forEach(el => {
+        const val = parseInt(el.textContent.replace(/[^\d]/g, ''));
+        if (!isNaN(val)) {
+            el.textContent = 'Rp ' + val.toLocaleString('id-ID');
+        }
+    });
+
+    // Calculate fine & lateness dynamically per row
+    document.querySelectorAll('tr.data-row').forEach(row => {
+        const tglKembaliStr = row.getAttribute('data-tgl-kembali');
+        const status = row.getAttribute('data-status');
+        const lateCol = row.querySelector('.late-col');
+        
+        // Count active borrowed books inside this transaction row
+        let borrowedCount = row.querySelectorAll('.book-status-inline.borrowed').length;
+        
+        // Fallback: If template is cached and class is missing, fallback to main transaction status
+        if (borrowedCount === 0 && (status === 'P' || status === 'KS')) {
+            borrowedCount = 1;
+        }
+        
+        const lateContainer = row.querySelector('.late-badge-container');
+        const lateDaysSpan = row.querySelector('.late-days-label span');
+        const lateFineSpan = row.querySelector('.late-fine-label span');
+        const badgeGreen = row.querySelector('.status-badge-custom.green');
+        const badgeBlue = row.querySelector('.status-badge-custom.blue');
+        
+        // Reset display states
+        lateContainer.style.display = 'none';
+        badgeGreen.style.display = 'none';
+        badgeBlue.style.display = 'none';
+        
+        if (borrowedCount === 0) {
+            // All books in this transaction have been returned
+            badgeGreen.style.display = 'inline-flex';
+        } else {
+            // Still has borrowed books, check date (using manual split to be timezone-agnostic)
+            const parts = tglKembaliStr.split('-');
+            const tglKembali = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+            const today = new Date();
+            
+            // Clear times for exact calendar day diffs
+            today.setHours(0,0,0,0);
+            tglKembali.setHours(0,0,0,0);
+            
+            if (today > tglKembali) {
+                const diffTime = Math.abs(today - tglKembali);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                if (diffDays > 0) {
+                    const fineAmount = diffDays * 1000 * borrowedCount; // Rp 1.000 per book per late day
+                    lateDaysSpan.textContent = `Terlambat ${diffDays} hari`;
+                    lateFineSpan.textContent = `Denda: Rp ${fineAmount.toLocaleString('id-ID')}`;
+                    lateContainer.style.display = 'flex';
+                } else {
+                    badgeBlue.style.display = 'inline-flex';
+                }
+            } else {
+                badgeBlue.style.display = 'inline-flex';
+            }
+        }
+    });
+});
+</script>
+{{ end }}

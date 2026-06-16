@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Perpustakaan</title>
+
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<div class="container">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+
+        <div class="logo">
+            📚 Library App
+        </div>
+
+        <ul class="menu">
+            <li onclick="window.location = '/dashboard'">Dashboard</li>
+
+            <li onclick="window.location = '/kategori'">Kategori</li>
+
+            <li onclick="window.location = '/rak'">Rak</li>
+
+            <li onclick="window.location = '/buku'">Buku</li>
+
+            <li onclick="window.location = '/siswa'">Siswa</li>
+
+            <li onclick="window.location = '/admin'">Admin</li>
+
+            <li onclick="window.location = '/admin/buku-tamu'">Buku Tamu</li>
+
+            <li onclick="window.location = '/transaksi'">Transaksi</li>
+
+            <li onclick="window.location = '/transaksi/report'">Laporan</li>
+        </ul>
+
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+
+        <!-- TOPBAR -->
+        <div class="topbar">
+
+            <h2 id="page-title">{{ .title }}</h2>
+
+            <div class="top-right">
+
+                <div class="profile">
+                    {{ .user }}
+                </div>
+
+                <a href="/profile" class="logout-btn" style="background-color: #f1f5f9; color: #475569; margin-right: 10px;">
+                    Profile
+                </a>
+
+                <a href="/logout" class="logout-btn">
+                    Logout
+                </a>
+
+            </div>
+
+        </div>
+
+        <!-- CONTENT -->
+        <div id="content">
+            {{ template "content" . }}
+        </div>
+
+    </div>
+
+</div>
+
+<script src="/static/js/app.js"></script>
+
+</body>
+</html>
